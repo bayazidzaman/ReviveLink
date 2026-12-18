@@ -1,9 +1,9 @@
-# Scrcpic
+# ReviveLink
 
 > Ultra-low-latency Android-to-Android screen mirroring and remote control application based on the Scrcpy protocol (v4.1). Runs entirely on Android without requiring a PC or root access.
 
 ## Overview
-Scrcpic is an open-source Android client that mirrors and controls a target Android smartphone or tablet directly from another Android device. It uses local Wi-Fi (ADB TCP/IP on port 5555) or a physical USB-C to USB-C cable (Android USB Host OTG mode). It deploys the official `scrcpy-server` binary over ADB and decodes video frames locally with hardware acceleration using Android's `MediaCodec`.
+ReviveLink is an open-source Android client that mirrors and controls a target Android smartphone or tablet directly from another Android device. It uses local Wi-Fi (ADB TCP/IP on port 5555) or a physical USB-C to USB-C cable (Android USB Host OTG mode). It deploys the official `scrcpy-server` binary over ADB and decodes video frames locally with hardware acceleration using Android's `MediaCodec`.
 
 ## Key Capabilities
 - **Direct Phone-to-Phone Screen Mirroring:** Mirror one Android phone onto another with 60 FPS video and low latency (~15ms on USB OTG, ~30-50ms on Wi-Fi).
@@ -31,6 +31,6 @@ Scrcpic is an open-source Android client that mirrors and controls a target Andr
 - Mobile gaming and streaming from a secondary device.
 
 ## Links
-- Repository: https://github.com/bayazidzaman/scrcpic
-- Releases & APK: https://github.com/bayazidzaman/scrcpic/releases/latest
-- Full AI Documentation: https://github.com/bayazidzaman/scrcpic/blob/main/llms-full.txt
+- Repository: https://github.com/bayazidzaman/revivelink
+- Releases & APK: https://github.com/bayazidzaman/revivelink/releases/latest
+- Full AI Documentation: https://github.com/bayazidzaman/revivelink/blob/main/llms-full.txt

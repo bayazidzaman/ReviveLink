@@ -23,6 +23,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Scrcpic"
+rootProject.name = "ReviveLink"
 include(":app")
-include(":beacon")
+include(":host")

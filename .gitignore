@@ -23,3 +23,6 @@ __pycache__/
 *.pyc
 release_artifacts/
 scratch/
+*.jks
+*.keystore
+keystore.properties

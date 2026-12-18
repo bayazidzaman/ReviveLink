@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Deep obsidian dark background matching Scrcpic theme -->
+    <!-- Deep obsidian dark background matching ReviveLink theme -->
     <item>
-        <color android:color="#080C14" />
+        <color android:color="#0B0D12" />
     </item>
 
-    <!-- Centered high-resolution Scrcpic 3D Logo with full branding and zero clipping -->
+    <!-- Centered high-resolution ReviveLink 3D Logo with full branding and zero clipping -->
     <item
         android:width="200dp"
         android:height="200dp"
