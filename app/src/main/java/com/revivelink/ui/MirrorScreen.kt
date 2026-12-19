@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,28 +19,38 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,22 +59,27 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.revivelink.control.ControlMessage
+import com.revivelink.scrcpy.ManagedDevice
 import com.revivelink.scrcpy.ScrcpySession
 import com.revivelink.scrcpy.SessionState
 import kotlinx.coroutines.delay
@@ -73,13 +89,18 @@ import kotlin.math.roundToInt
 @SuppressLint("ClickableViewAccessibility")
 @Composable
 fun MirrorScreen(
+    deviceId: String,
     session: ScrcpySession,
     targetIp: String,
     targetPort: Int,
     preset: StreamQualityPreset,
     initialScreenOff: Boolean = true,
     isUsb: Boolean = false,
+    connectedDevices: List<ManagedDevice> = emptyList(),
+    onSwitchDevice: (String) -> Unit = {},
+    onAddDevice: () -> Unit = {},
     onDisconnect: () -> Unit,
+    onDisconnectDevice: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -89,9 +110,10 @@ fun MirrorScreen(
     val fps by session.fps.collectAsState()
 
     var showControls by remember { mutableStateOf(true) }
-    var isPhysicalScreenOff by remember { mutableStateOf(initialScreenOff) }
+    var showDeviceSwitcher by remember { mutableStateOf(false) }
+    var isPhysicalScreenOff by remember(deviceId) { mutableStateOf(initialScreenOff) }
 
-    LaunchedEffect(sessionState) {
+    LaunchedEffect(deviceId, sessionState) {
         if (sessionState is SessionState.Connected) {
             delay(500)
             if (isPhysicalScreenOff) {
@@ -101,12 +123,11 @@ fun MirrorScreen(
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(deviceId) {
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            session.controller?.setScreenPowerMode(true)
-            session.disconnect()
+            // Keep warm ADB session alive in DeviceSessionManager; detach surface only
+            session.notifySurfaceDestroyed()
         }
     }
 
@@ -159,6 +180,7 @@ fun MirrorScreen(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
+            key(deviceId) {
             AndroidView(
                 modifier = if (videoRatio != null) {
                     Modifier.aspectRatio(videoRatio)
@@ -326,156 +348,321 @@ fun MirrorScreen(
                 }
             }
         )
+            }
         }
 
-        // 2. Top Status HUD Overlay
+        // 2. Slim Single-Line Top Status HUD Overlay
         AnimatedVisibility(
             visible = showControls,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .windowInsetsPadding(
+                    WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
+                )
+                .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = Color(0xD909090B),
-                border = BorderStroke(1.dp, MonoBorder),
-                shadowElevation = 8.dp
-            ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val state = sessionState
+                val isConnected = state is SessionState.Connected
+                val deviceTitle = if (state is SessionState.Connected) state.deviceName else "Connecting…"
+                val resText = if (state is SessionState.Connected) "${state.width}×${state.height}" else ""
+
+                // Slim Top Row: Standalone (×) + Main Capsule Pill ([ ● SM-S9080  60fps ▾ | (+) ])
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Disconnect button on the left
+                    // Standalone Disconnect circle (exact same 38.dp height as pill)
                     Surface(
-                        onClick = {
-                            session.disconnect()
-                            onDisconnect()
-                        },
+                        onClick = { onDisconnect() },
                         shape = CircleShape,
-                        color = Color(0x26EF4444),
-                        modifier = Modifier.size(32.dp)
+                        color = Color(0xD909090B),
+                        border = BorderStroke(1.dp, MonoBorder),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.size(38.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(0x22EF4444)),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
                                 contentDescription = "Disconnect",
                                 tint = Color(0xFFF87171),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    // Main Capsule Pill (true CircleShape + fixed height prevents corner artifacts)
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xD909090B),
+                        border = BorderStroke(1.dp, MonoBorder),
+                        shadowElevation = 8.dp,
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(start = 12.dp, end = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Device title + fixed-width tabular FPS (zero horizontal jitter)
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { showDeviceSwitcher = !showDeviceSwitcher }
+                                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusDot(active = isConnected)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = deviceTitle,
+                                    color = MonoTextPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                                if (isConnected) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "${fps}fps",
+                                        color = MonoTextSecondary,
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        textAlign = TextAlign.End,
+                                        style = androidx.compose.ui.text.TextStyle(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        modifier = Modifier.width(38.dp)
+                                    )
+                                }
+                                if (connectedDevices.size > 1) {
+                                    Spacer(modifier = Modifier.width(2.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.KeyboardArrowDown,
+                                        contentDescription = "Switch device",
+                                        tint = MonoTextSecondary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                            }
 
-                    // Vertical separator
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(18.dp)
-                            .background(MonoBorder)
-                    )
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    val state = sessionState
-                    val isConnected = state is SessionState.Connected
-                    val deviceTitle = if (state is SessionState.Connected) state.deviceName else "Connecting…"
-                    val resText = if (state is SessionState.Connected) "${state.width}×${state.height}" else ""
-
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatusDot(active = isConnected)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = deviceTitle,
-                                color = MonoTextPrimary,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(16.dp)
+                                    .background(MonoBorder)
                             )
-                        }
-                        if (resText.isNotEmpty()) {
-                            Text(
-                                text = "$resText · $fps FPS",
-                                color = MonoTextSecondary,
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            // Quick Add / Connect another phone
+                            Surface(
+                                onClick = {
+                                    showDeviceSwitcher = false
+                                    onAddDevice()
+                                },
+                                shape = CircleShape,
+                                color = Color(0x26FFFFFF),
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "Add device",
+                                        tint = MonoTextPrimary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
-                    Spacer(modifier = Modifier.width(6.dp))
+                }
+
+                // Matching Rounded Switcher Popover (replaces boxy DropdownMenu)
+                AnimatedVisibility(
+                    visible = showDeviceSwitcher,
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xEB0E0E12),
+                        border = BorderStroke(1.dp, MonoBorder),
+                        shadowElevation = 12.dp,
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .width(232.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            connectedDevices.forEach { dev ->
+                                val isActive = dev.id == deviceId
+                                val subtitle = when {
+                                    isActive && resText.isNotEmpty() -> "$resText · $fps FPS"
+                                    dev.params.isUsb -> "USB"
+                                    else -> "${dev.params.ip}:${dev.params.port}"
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            if (isActive) Color(0x1FFFFFFF) else Color.Transparent,
+                                            RoundedCornerShape(11.dp)
+                                        )
+                                        .clickable {
+                                            showDeviceSwitcher = false
+                                            if (!isActive) onSwitchDevice(dev.id)
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    StatusDot(active = dev.session.isSessionAlive())
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = dev.lastKnownName,
+                                            color = MonoTextPrimary,
+                                            fontSize = 12.5.sp,
+                                            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = subtitle,
+                                            color = MonoTextSecondary,
+                                            fontSize = 10.5.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    Surface(
+                                        onClick = {
+                                            showDeviceSwitcher = false
+                                            onDisconnectDevice(dev.id)
+                                        },
+                                        shape = CircleShape,
+                                        color = Color(0x1FEF4444),
+                                        modifier = Modifier.size(22.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Disconnect ${dev.lastKnownName}",
+                                                tint = Color(0xFFF87171),
+                                                modifier = Modifier.size(12.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // 3. Floating Bottom Navigation Dock (Essential 5 Buttons: Back, Home, Recents, Power, Display Off/On)
+        // 3. Floating Bottom Controls:
+        //    - Left Utility Pill ([ ⏻  ☀ ]) anchored to far left
+        //    - Navigation Pill ([ ←  ●  □ ]) mathematically true-center
         AnimatedVisibility(
             visible = showControls,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = Color(0xD909090B),
-                border = BorderStroke(1.dp, MonoBorder),
-                shadowElevation = 12.dp
+            Box(
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Left Utility Pill (Power & Display Off/On)
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xD909090B),
+                    border = BorderStroke(1.dp, MonoBorder),
+                    shadowElevation = 12.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 10.dp)
                 ) {
-                    DockButton(
-                        icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Remote Back",
-                        tint = MonoTextPrimary,
-                        onClick = { session.controller?.sendBack() }
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DockButton(
+                            icon = Icons.Default.PowerSettingsNew,
+                            contentDescription = "Remote Power",
+                            tint = Color(0xFFF87171),
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            onClick = { session.controller?.sendPower() }
+                        )
 
-                    DockButton(
-                        icon = Icons.Default.FiberManualRecord,
-                        contentDescription = "Remote Home (Minimize)",
-                        tint = MonoTextPrimary,
-                        onClick = { session.controller?.sendHome() }
-                    )
+                        DockButton(
+                            icon = if (isPhysicalScreenOff) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = if (isPhysicalScreenOff) "Turn Display On" else "Turn Display Off",
+                            tint = if (isPhysicalScreenOff) MonoTextPrimary else MonoTextSecondary,
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            onClick = {
+                                isPhysicalScreenOff = !isPhysicalScreenOff
+                                session.controller?.setScreenPowerMode(!isPhysicalScreenOff)
+                            }
+                        )
+                    }
+                }
 
-                    DockButton(
-                        icon = Icons.Default.CropSquare,
-                        contentDescription = "Remote Recents",
-                        tint = MonoTextPrimary,
-                        onClick = { session.controller?.sendRecents() }
-                    )
+                // True-Center Navigation Pill (Back, Home, Recents)
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xD909090B),
+                    border = BorderStroke(1.dp, MonoBorder),
+                    shadowElevation = 12.dp,
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DockButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Remote Back",
+                            tint = MonoTextPrimary,
+                            size = 42.dp,
+                            iconSize = 19.dp,
+                            onClick = { session.controller?.sendBack() }
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(20.dp)
-                            .background(MonoBorder)
-                    )
+                        DockButton(
+                            icon = Icons.Default.FiberManualRecord,
+                            contentDescription = "Remote Home (Minimize)",
+                            tint = MonoTextPrimary,
+                            size = 42.dp,
+                            iconSize = 18.dp,
+                            onClick = { session.controller?.sendHome() }
+                        )
 
-                    DockButton(
-                        icon = Icons.Default.PowerSettingsNew,
-                        contentDescription = "Remote Power",
-                        tint = Color(0xFFF87171),
-                        onClick = { session.controller?.sendPower() }
-                    )
-
-                    DockButton(
-                        icon = if (isPhysicalScreenOff) Icons.Default.DarkMode else Icons.Default.LightMode,
-                        contentDescription = if (isPhysicalScreenOff) "Turn Display On" else "Turn Display Off",
-                        tint = if (isPhysicalScreenOff) MonoTextPrimary else MonoTextSecondary,
-                        onClick = {
-                            isPhysicalScreenOff = !isPhysicalScreenOff
-                            session.controller?.setScreenPowerMode(!isPhysicalScreenOff)
-                        }
-                    )
+                        DockButton(
+                            icon = Icons.Default.CropSquare,
+                            contentDescription = "Remote Recents",
+                            tint = MonoTextPrimary,
+                            size = 42.dp,
+                            iconSize = 19.dp,
+                            onClick = { session.controller?.sendRecents() }
+                        )
+                    }
                 }
             }
         }
@@ -519,20 +706,22 @@ private fun DockButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    tint: Color = Color.White
+    tint: Color = Color.White,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp
 ) {
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = Color(0x33FFFFFF),
-        modifier = Modifier.size(44.dp)
+        modifier = Modifier.size(size)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
     }

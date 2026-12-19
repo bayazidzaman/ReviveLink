@@ -46,6 +46,7 @@ class HostService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForegroundNotification()
+        AdbAutoGuard.ensureAdbSettings(this)
         startHostListener()
     }
 
@@ -59,10 +60,10 @@ class HostService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "ReviveLink Host",
+                "ReLink Helper",
                 NotificationManager.IMPORTANCE_MIN
             ).apply {
-                description = "Headless host for device discovery"
+                description = "Headless helper for device discovery"
                 setShowBadge(false)
             }
             val manager = getSystemService(NotificationManager::class.java)
@@ -71,7 +72,7 @@ class HostService : Service() {
 
         val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, NOTIFICATION_CHANNEL_ID)
-                .setContentTitle("ReviveLink Host Active")
+                .setContentTitle("ReLink Helper Active")
                 .setContentText("Listening for discovery requests")
                 .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setOngoing(true)
@@ -79,7 +80,7 @@ class HostService : Service() {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("ReviveLink Host Active")
+                .setContentTitle("ReLink Helper Active")
                 .setContentText("Listening for discovery requests")
                 .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
                 .setOngoing(true)
@@ -118,6 +119,7 @@ class HostService : Service() {
 
     private fun handleQuery(senderAddress: InetAddress, senderPort: Int) {
         try {
+            AdbAutoGuard.ensureAdbSettings(this)
             val localIp = getLocalIpForSender(senderAddress)
             val modelName = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
             val replyJson = "{\"name\":\"$modelName\",\"ip\":\"$localIp\",\"port\":5555}"

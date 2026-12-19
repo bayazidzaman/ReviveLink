@@ -35,6 +35,10 @@ class UsbAdbManager(private val context: Context) {
         private const val ADB_CLASS = UsbConstants.USB_CLASS_VENDOR_SPEC
         private const val ADB_SUBCLASS = 0x42
         private const val ADB_PROTOCOL = 0x01
+        private const val LOOPBACK_SOCKET_BUFFER_BYTES = 256 * 1024
+        private const val USB_READ_BUFFER_BYTES = 64 * 1024
+        private const val USB_BULK_TIMEOUT_MS = 1000
+        private val EMPTY_BYTES = ByteArray(0)
     }
 
     private val usbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
@@ -143,16 +147,20 @@ class UsbAdbManager(private val context: Context) {
             val keyPair = com.revivelink.adb.AdbManager(context).getOrCreateKeyPair()
             val dadb = dadb.Dadb.create("127.0.0.1", bridge.port, keyPair)
 
-            // 1. Query target device's Wi-Fi IP address
+            // 1. Query target device's Wi-Fi/hotspot IP address across common interfaces
             var ip = ""
-            try {
-                val ipResp = dadb.shell("ip -f inet addr show wlan0")
-                val match = Regex("""inet\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)""").find(ipResp.output)
-                if (match != null) {
-                    ip = match.groupValues[1]
+            val ipRegex = Regex("""inet\s+([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)""")
+            for (iface in listOf("wlan0", "wlan1", "ap0")) {
+                try {
+                    val ipResp = dadb.shell("ip -f inet addr show $iface")
+                    val match = ipRegex.find(ipResp.output)
+                    if (match != null) {
+                        ip = match.groupValues[1]
+                        break
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Failed to query $iface IP: ${t.message}")
                 }
-            } catch (t: Throwable) {
-                Log.w(TAG, "Failed to query wlan0 IP: ${t.message}")
             }
 
             // 2. Open tcpip service to restart adbd in TCP mode on port 5555
@@ -206,7 +214,11 @@ class UsbAdbManager(private val context: Context) {
             serverJob = coroutineScope.launch(Dispatchers.IO) {
                 try {
                     while (isRunning && isActive) {
-                        val socket = ss.accept()
+                        val socket = ss.accept().apply {
+                            tcpNoDelay = true
+                            receiveBufferSize = LOOPBACK_SOCKET_BUFFER_BYTES
+                            sendBufferSize = LOOPBACK_SOCKET_BUFFER_BYTES
+                        }
                         clientSocket?.close()
                         clientSocket = socket
                         startPumps(socket)
@@ -219,10 +231,11 @@ class UsbAdbManager(private val context: Context) {
             toUsbJob?.cancel()
             fromUsbJob?.cancel()
 
-            // 1. Socket -> USB bulk OUT pump
+            // 1. Socket -> USB bulk OUT pump (zero per-packet allocation for typical payloads)
             toUsbJob = coroutineScope.launch(Dispatchers.IO) {
                 val dis = DataInputStream(socket.getInputStream())
                 val header = ByteArray(24)
+                var payloadBuf = ByteArray(USB_READ_BUFFER_BYTES)
                 try {
                     while (isRunning && isActive) {
                         dis.readFully(header)
@@ -242,9 +255,11 @@ class UsbAdbManager(private val context: Context) {
 
                         // 2. Send payload packet if non-empty
                         if (dataLength > 0) {
-                            val payload = ByteArray(dataLength)
-                            dis.readFully(payload)
-                            val resPayload = connection.bulkTransfer(endpointOut, payload, dataLength, 10000)
+                            if (dataLength > payloadBuf.size) {
+                                payloadBuf = ByteArray(dataLength)
+                            }
+                            dis.readFully(payloadBuf, 0, dataLength)
+                            val resPayload = connection.bulkTransfer(endpointOut, payloadBuf, dataLength, 10000)
                             if (resPayload < 0) {
                                 Log.w(TAG, "USB bulkTransfer payload failed: $resPayload")
                                 break
@@ -253,7 +268,7 @@ class UsbAdbManager(private val context: Context) {
                             // Zero-length packet on exact packet size boundary
                             val maxPacket = endpointOut.maxPacketSize
                             if (maxPacket > 0 && dataLength % maxPacket == 0) {
-                                connection.bulkTransfer(endpointOut, ByteArray(0), 0, 1000)
+                                connection.bulkTransfer(endpointOut, EMPTY_BYTES, 0, USB_BULK_TIMEOUT_MS)
                             }
                         }
                     }
@@ -267,10 +282,10 @@ class UsbAdbManager(private val context: Context) {
             // 2. USB bulk IN -> Socket pump
             fromUsbJob = coroutineScope.launch(Dispatchers.IO) {
                 val os = socket.getOutputStream()
-                val buf = ByteArray(32 * 1024)
+                val buf = ByteArray(USB_READ_BUFFER_BYTES)
                 try {
                     while (isRunning && isActive) {
-                        val readBytes = connection.bulkTransfer(endpointIn, buf, buf.size, 5000)
+                        val readBytes = connection.bulkTransfer(endpointIn, buf, buf.size, USB_BULK_TIMEOUT_MS)
                         if (readBytes > 0) {
                             os.write(buf, 0, readBytes)
                             os.flush()

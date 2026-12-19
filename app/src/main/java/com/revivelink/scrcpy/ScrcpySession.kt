@@ -230,10 +230,10 @@ class ScrcpySession(
         _state.value = SessionState.Connecting("Establishing video tunnel...")
         var vStream: AdbStream? = null
         var attempts = 0
-        val maxAttempts = 60
+        val maxAttempts = 120
         while (vStream == null && attempts < maxAttempts) {
             try {
-                delay(200)
+                delay(80)
                 vStream = adbManager.openSocket()
             } catch (e: Exception) {
                 attempts++
@@ -249,10 +249,10 @@ class ScrcpySession(
         _state.value = SessionState.Connecting("Establishing control tunnel...")
         var cStream: AdbStream? = null
         var cAttempts = 0
-        val maxControlAttempts = 30
+        val maxControlAttempts = 60
         while (cStream == null && cAttempts < maxControlAttempts) {
             try {
-                delay(150)
+                delay(60)
                 cStream = adbManager.openSocket()
             } catch (e: Exception) {
                 cAttempts++

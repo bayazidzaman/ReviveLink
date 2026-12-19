@@ -21,7 +21,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.revivelink.scrcpy.ScrcpySession
+import com.revivelink.scrcpy.DeviceSessionManager
 import com.revivelink.scrcpy.SessionState
 import com.revivelink.ui.ConnectionScreen
 import com.revivelink.ui.MirrorScreen
@@ -38,7 +38,7 @@ data class ConnectionParams(
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var scrcpySession: ScrcpySession
+    private lateinit var sessionManager: DeviceSessionManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         // Keep screen on while app is open
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        scrcpySession = ScrcpySession(this, lifecycleScope)
+        sessionManager = DeviceSessionManager(this, lifecycleScope)
 
         setContent {
             ReviveLinkTheme {
@@ -55,17 +55,28 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color(0xFF080C14)
                 ) {
-                    var connectionParams by remember { mutableStateOf<ConnectionParams?>(null) }
-                    val sessionState by scrcpySession.state.collectAsState()
+                    val connectedDevices by sessionManager.devices.collectAsState()
+                    val activeDeviceId by sessionManager.activeDeviceId.collectAsState()
+                    var showConnectionScreen by remember { mutableStateOf(true) }
 
-                    val isConnected = connectionParams != null
+                    val activeDevice = remember(connectedDevices, activeDeviceId) {
+                        activeDeviceId?.let { id -> connectedDevices.firstOrNull { it.id == id } }
+                    }
+                    val isMirroring = !showConnectionScreen && activeDevice != null
+
+                    val activeSessionState: SessionState = if (activeDevice != null) {
+                        val st by activeDevice.session.state.collectAsState()
+                        st
+                    } else {
+                        SessionState.Idle
+                    }
 
                     // Request notification permission on Android 13+ for foreground service status
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                         val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                             contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
                         ) {}
-                        androidx.compose.runtime.LaunchedEffect(Unit) {
+                        LaunchedEffect(Unit) {
                             if (androidx.core.content.ContextCompat.checkSelfPermission(
                                     this@MainActivity,
                                     android.Manifest.permission.POST_NOTIFICATIONS
@@ -76,77 +87,122 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    androidx.compose.runtime.DisposableEffect(isConnected) {
-                        setImmersiveMode(isConnected)
-                        if (isConnected) {
+                    val hasAnyDevice = connectedDevices.isNotEmpty()
+                    LaunchedEffect(isMirroring, connectedDevices.size, activeDevice?.id) {
+                        setImmersiveMode(isMirroring)
+                        if (hasAnyDevice) {
                             try {
-                                val targetAddr = if (connectionParams!!.isUsb) "USB OTG Device" else "${connectionParams!!.ip}:${connectionParams!!.port}"
+                                val targetLabel = when {
+                                    connectedDevices.size > 1 -> "${connectedDevices.size} devices connected"
+                                    activeDevice?.params?.isUsb == true -> "USB OTG Device"
+                                    activeDevice != null -> "${activeDevice.params.ip}:${activeDevice.params.port}"
+                                    else -> "Connected"
+                                }
                                 com.revivelink.service.MirroringService.start(
                                     this@MainActivity,
-                                    targetAddr
+                                    targetLabel
                                 )
                             } catch (t: Throwable) {
                                 android.util.Log.w("MainActivity", "MirroringService start fallback: ${t.message}")
                             }
+                        } else {
+                            try {
+                                com.revivelink.service.MirroringService.stop(this@MainActivity)
+                            } catch (_: Throwable) {}
                         }
-                        onDispose {
-                            if (isConnected) {
-                                setImmersiveMode(false)
-                                try {
-                                    com.revivelink.service.MirroringService.stop(this@MainActivity)
-                                } catch (_: Throwable) {}
+                    }
+
+                    LaunchedEffect(activeSessionState, activeDevice?.id) {
+                        val st = activeSessionState
+                        val dev = activeDevice
+                        if (st is SessionState.Connected && dev != null && st.deviceName.isNotBlank()) {
+                            sessionManager.updateDeviceName(dev.id, st.deviceName.trim())
+                            if (!dev.params.isUsb) {
+                                val prefs = getSharedPreferences("ReviveLinkPrefs", android.content.Context.MODE_PRIVATE)
+                                val raw = prefs.getString("device_names_by_ip", "{}") ?: "{}"
+                                val obj = try { org.json.JSONObject(raw) } catch (_: Throwable) { org.json.JSONObject() }
+                                obj.put(dev.params.ip.trim(), st.deviceName.trim())
+                                prefs.edit().putString("device_names_by_ip", obj.toString()).apply()
                             }
                         }
                     }
 
                     var lastHomeBackTime by remember { mutableStateOf(0L) }
 
-                    LaunchedEffect(sessionState, connectionParams) {
-                        val st = sessionState
-                        val params = connectionParams
-                        if (st is SessionState.Connected && params != null && !params.isUsb && st.deviceName.isNotBlank()) {
-                            val prefs = getSharedPreferences("ReviveLinkPrefs", android.content.Context.MODE_PRIVATE)
-                            val raw = prefs.getString("device_names_by_ip", "{}") ?: "{}"
-                            val obj = try { org.json.JSONObject(raw) } catch (_: Throwable) { org.json.JSONObject() }
-                            obj.put(params.ip.trim(), st.deviceName.trim())
-                            prefs.edit().putString("device_names_by_ip", obj.toString()).apply()
-                        }
-                    }
-
-                    if (connectionParams == null) {
+                    if (!isMirroring || activeDevice == null) {
                         BackHandler {
-                            val now = System.currentTimeMillis()
-                            if (now - lastHomeBackTime < 2000L) {
-                                finish()
+                            if (activeDevice != null && showConnectionScreen) {
+                                // Return to active mirrored phone without disconnecting
+                                showConnectionScreen = false
                             } else {
-                                lastHomeBackTime = now
-                                Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                                val now = System.currentTimeMillis()
+                                if (now - lastHomeBackTime < 2000L) {
+                                    finish()
+                                } else {
+                                    lastHomeBackTime = now
+                                    Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
 
                         ConnectionScreen(
-                            sessionState = sessionState,
-                            usbAdbManager = scrcpySession.usbAdbManager,
+                            sessionState = activeSessionState,
+                            usbAdbManager = sessionManager.usbAdbManager,
+                            connectedDevices = connectedDevices,
+                            onResumeDevice = { deviceId ->
+                                sessionManager.switchTo(deviceId)
+                                showConnectionScreen = false
+                            },
+                            onDisconnectDevice = { deviceId ->
+                                sessionManager.disconnectDevice(deviceId)
+                            },
                             onConnect = { ip, port, preset, turnScreenOff, isUsb ->
-                                connectionParams = ConnectionParams(ip, port, preset, turnScreenOff, isUsb)
+                                val params = ConnectionParams(ip, port, preset, turnScreenOff, isUsb)
+                                val prefs = getSharedPreferences("ReviveLinkPrefs", android.content.Context.MODE_PRIVATE)
+                                val raw = prefs.getString("device_names_by_ip", "{}") ?: "{}"
+                                val knownName = if (!isUsb) {
+                                    try { org.json.JSONObject(raw).optString(ip.trim(), "") } catch (_: Throwable) { "" }
+                                } else {
+                                    "USB Device"
+                                }
+                                val managed = sessionManager.getOrCreate(params, fallbackName = knownName)
+                                sessionManager.switchTo(managed.id)
+                                showConnectionScreen = false
                             }
                         )
                     } else {
-                        // Forward system back gesture / edge swipe directly to the remote phone
+                        // Forward system back gesture / edge swipe directly to the active remote phone
                         BackHandler {
-                            scrcpySession.controller?.sendBack()
+                            activeDevice.session.controller?.sendBack()
                         }
 
                         MirrorScreen(
-                            session = scrcpySession,
-                            targetIp = connectionParams!!.ip,
-                            targetPort = connectionParams!!.port,
-                            preset = connectionParams!!.preset,
-                            initialScreenOff = connectionParams!!.turnScreenOff,
-                            isUsb = connectionParams!!.isUsb,
+                            deviceId = activeDevice.id,
+                            session = activeDevice.session,
+                            targetIp = activeDevice.params.ip,
+                            targetPort = activeDevice.params.port,
+                            preset = activeDevice.params.preset,
+                            initialScreenOff = activeDevice.params.turnScreenOff,
+                            isUsb = activeDevice.params.isUsb,
+                            connectedDevices = connectedDevices,
+                            onSwitchDevice = { targetId ->
+                                sessionManager.switchTo(targetId)
+                            },
+                            onAddDevice = {
+                                activeDevice.session.notifySurfaceDestroyed()
+                                showConnectionScreen = true
+                            },
                             onDisconnect = {
-                                scrcpySession.disconnect()
-                                connectionParams = null
+                                sessionManager.disconnectDevice(activeDevice.id)
+                                if (sessionManager.activeDeviceId.value == null) {
+                                    showConnectionScreen = true
+                                }
+                            },
+                            onDisconnectDevice = { targetId ->
+                                sessionManager.disconnectDevice(targetId)
+                                if (sessionManager.activeDeviceId.value == null) {
+                                    showConnectionScreen = true
+                                }
                             }
                         )
                     }
@@ -173,6 +229,6 @@ class MainActivity : ComponentActivity() {
         try {
             com.revivelink.service.MirroringService.stop(this)
         } catch (_: Throwable) {}
-        scrcpySession.disconnect()
+        sessionManager.disconnectAll()
     }
 }

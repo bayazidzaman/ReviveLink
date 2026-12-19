@@ -41,6 +41,8 @@ class AppUpdateManager(private val context: Context) {
     companion object {
         private const val TAG = "AppUpdateManager"
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/bayazidzaman/revivelink/releases/latest"
+        private const val LATEST_RELEASE_WEB = "https://github.com/bayazidzaman/revivelink/releases/latest"
+        private const val RELEASES_BASE_URL = "https://github.com/bayazidzaman/revivelink/releases"
         private const val PREFS_NAME = "ReviveLinkPrefs"
         private const val KEY_LAST_CHECK_TIME = "update_last_check_ms"
         private const val KEY_ETAG = "update_etag"
@@ -124,6 +126,14 @@ class AppUpdateManager(private val context: Context) {
                 return@withContext
             }
 
+            if (code == 403 || code == 429) {
+                Log.w(TAG, "GitHub API rate-limited (HTTP $code); falling back to web redirect.")
+                conn.disconnect()
+                conn = null
+                checkLatestViaWebRedirect(force)
+                return@withContext
+            }
+
             if (code !in 200..299) {
                 if (force) {
                     _state.value = UpdateState.Error("Could not check updates (HTTP $code)")
@@ -138,7 +148,7 @@ class AppUpdateManager(private val context: Context) {
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(body)
             val tagName = json.optString("tag_name", "").trim()
-            val htmlUrl = json.optString("html_url", "https://github.com/bayazidzaman/revivelink/releases")
+            val htmlUrl = json.optString("html_url", RELEASES_BASE_URL)
             val assets = json.optJSONArray("assets")
 
             var appApkUrl: String? = null
@@ -158,22 +168,13 @@ class AppUpdateManager(private val context: Context) {
                 }
             }
 
-            val currentVersion = BuildConfig.VERSION_NAME
-            val dismissed = prefs.getString(KEY_DISMISSED_VERSION, null)
-            if (tagName.isNotEmpty() && isNewerVersion(currentVersion, tagName)) {
-                if (force || dismissed != tagName) {
-                    _state.value = UpdateState.Available(
-                        ReleaseInfo(
-                            versionName = tagName,
-                            appApkUrl = appApkUrl,
-                            hostApkUrl = hostApkUrl,
-                            releaseUrl = htmlUrl
-                        )
-                    )
-                }
-            } else if (force) {
-                _state.value = UpdateState.UpToDate
-            }
+            applyLatestRelease(
+                tagName = tagName,
+                appApkUrl = appApkUrl,
+                hostApkUrl = hostApkUrl,
+                releaseUrl = htmlUrl,
+                force = force
+            )
         } catch (t: Throwable) {
             Log.w(TAG, "Update check failed: ${t.message}")
             if (force) {
@@ -181,6 +182,79 @@ class AppUpdateManager(private val context: Context) {
             }
         } finally {
             conn?.disconnect()
+        }
+    }
+
+    /**
+     * Fallback for GitHub REST API unauthenticated rate limits (HTTP 403/429 on shared IPs).
+     * Follows the public /releases/latest redirect header without consuming API quota.
+     */
+    private fun checkLatestViaWebRedirect(force: Boolean) {
+        var webConn: HttpURLConnection? = null
+        try {
+            webConn = (URL(LATEST_RELEASE_WEB).openConnection() as HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "ReviveLink-Android/${BuildConfig.VERSION_NAME}")
+            }
+
+            val code = webConn.responseCode
+            val location = webConn.getHeaderField("Location").orEmpty()
+            val tagMarker = "/releases/tag/"
+            val tagIndex = location.indexOf(tagMarker)
+
+            if (code !in 300..399 || tagIndex == -1) {
+                if (force) {
+                    _state.value = UpdateState.Error("Could not check updates (HTTP $code)")
+                }
+                return
+            }
+
+            val tagName = location.substring(tagIndex + tagMarker.length).trim().substringBefore("?").substringBefore("/")
+            val appApkUrl = "$RELEASES_BASE_URL/download/$tagName/ReviveLink-$tagName.apk"
+            val hostApkUrl = "$RELEASES_BASE_URL/download/$tagName/ReviveLink-Host-$tagName.apk"
+
+            applyLatestRelease(
+                tagName = tagName,
+                appApkUrl = appApkUrl,
+                hostApkUrl = hostApkUrl,
+                releaseUrl = location,
+                force = force
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "Fallback web redirect check failed: ${t.message}")
+            if (force) {
+                _state.value = UpdateState.Error("Unable to reach GitHub. Try again later.")
+            }
+        } finally {
+            webConn?.disconnect()
+        }
+    }
+
+    private fun applyLatestRelease(
+        tagName: String,
+        appApkUrl: String?,
+        hostApkUrl: String?,
+        releaseUrl: String,
+        force: Boolean
+    ) {
+        val currentVersion = BuildConfig.VERSION_NAME
+        val dismissed = prefs.getString(KEY_DISMISSED_VERSION, null)
+        if (tagName.isNotEmpty() && isNewerVersion(currentVersion, tagName)) {
+            if (force || dismissed != tagName) {
+                _state.value = UpdateState.Available(
+                    ReleaseInfo(
+                        versionName = tagName,
+                        appApkUrl = appApkUrl,
+                        hostApkUrl = hostApkUrl,
+                        releaseUrl = releaseUrl
+                    )
+                )
+            }
+        } else if (force) {
+            _state.value = UpdateState.UpToDate
         }
     }
 

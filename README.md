@@ -13,11 +13,11 @@
   <a href="https://github.com/bayazidzaman/revivelink/releases/latest">
     <img src="https://img.shields.io/github/v/release/bayazidzaman/revivelink?style=for-the-badge&color=22C55E&label=Latest%20Release" alt="Latest Release"/>
   </a>
-  <a href="https://github.com/bayazidzaman/revivelink/releases/download/v2.0.0/ReviveLink-v2.0.0.apk">
-    <img src="https://img.shields.io/badge/Download-ReviveLink%20(v2.0.0)-FFFFFF?style=for-the-badge&logo=android&logoColor=09090B" alt="Download ReviveLink APK"/>
+  <a href="https://github.com/bayazidzaman/revivelink/releases/download/v2.1.0/ReviveLink-v2.1.0.apk">
+    <img src="https://img.shields.io/badge/Download-ReviveLink%20(v2.1.0)-FFFFFF?style=for-the-badge&logo=android&logoColor=09090B" alt="Download ReviveLink APK"/>
   </a>
-  <a href="https://github.com/bayazidzaman/revivelink/releases/download/v2.0.0/ReviveLink-Host-v1.0.0.apk">
-    <img src="https://img.shields.io/badge/Download-ReviveLink%20Host%20(v1.0.0)-22C55E?style=for-the-badge&logo=android&logoColor=white" alt="Download ReviveLink Host APK"/>
+  <a href="https://github.com/bayazidzaman/revivelink/releases/download/v2.1.0/ReLink-Helper-v1.1.0.apk">
+    <img src="https://img.shields.io/badge/Download-ReLink%20Helper%20(v1.1.0)-22C55E?style=for-the-badge&logo=android&logoColor=white" alt="Download ReLink Helper APK"/>
   </a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0+-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Platform: Android"/>
   <img src="https://img.shields.io/badge/Protocol-Scrcpy%20v4.1-FF6F00?style=for-the-badge" alt="Scrcpy v4.1 Protocol"/>
@@ -28,11 +28,11 @@
 ---
 
 <p align="center">
-  <img src="public/screenshot_1.jpg" width="250" alt="ReviveLink Connection Screen" />
+  <img src="public/screenshot_1.jpg" width="250" alt="ReviveLink Home Screen" />
   &nbsp;&nbsp;&nbsp;
-  <img src="public/screenshot_2.jpg" width="250" alt="ReviveLink Mirroring Screen" />
+  <img src="public/screenshot_2.jpg" width="250" alt="ReviveLink Mirror Screen & Slim HUD" />
   &nbsp;&nbsp;&nbsp;
-  <img src="public/screenshot_3.jpg" width="250" alt="ReviveLink Mirroring Fullscreen" />
+  <img src="public/screenshot_3.jpg" width="250" alt="ReviveLink Wireless QR Pairing" />
 </p>
 
 ---
@@ -46,7 +46,7 @@
   - [Mode 1: Wireless Wi-Fi Connection](#mode-1-wireless-wi-fi-connection)
   - [Mode 2: Direct USB-C OTG Cable Link](#mode-2-direct-usb-c-otg-cable-link)
   - [Mode 3: Android 11+ Wireless Pairing Assistant](#mode-3-android-11-wireless-pairing-assistant)
-  - [Mode 4: Broken Screen Recovery via ReviveLink Host](#mode-4-broken-screen-recovery-via-revivelink-host-new-in-v130)
+  - [Mode 4: Broken Screen Recovery via ReLink Helper](#mode-4-broken-screen-recovery-via-relink-helper)
 - [⚙️ Streaming Presets & Performance](#️-streaming-presets--performance)
 - [🛠️ Architecture & Technical Design](#️-architecture--technical-design)
 - [❓ Frequently Asked Questions (FAQ)](#-frequently-asked-questions-faq)
@@ -87,16 +87,25 @@ With ReviveLink, an Android phone acts as the **master controller**, connecting 
 
 ## ✨ Features & Highlights
 
-- 📷 **QR Code Wireless Pairing (New in v2.0.0):**
+- 🔀 **Multi-Device Warm Switching (New in v2.1.0):**
+  - Keep multiple Wi-Fi phones connected simultaneously in the background while decoding only the active screen (1 hardware decoder at a time — zero lag or overheating).
+  - Switch between phones in 1 tap from the slim Top HUD (`● Device ▾`) or the Home Screen `ACTIVE` strip, and tap `+` anytime to add another phone without disconnecting.
+- 🪶 **Headless Companion App — ReLink Helper (Updated in v1.1.0):**
+  - Renamed from *ReviveLink Host* to **`ReLink Helper`** (clean short launcher label; same `com.revivelink.host` package for seamless updates).
+  - Ultra-lightweight (~849 KB), 0-UI background discovery listener with optional **`WRITE_SECURE_SETTINGS` Auto-Guard** that prevents 7-day ADB key expiry (`adb_allowed_connection_time = 0`) and keeps Wireless Debugging enabled when granted once via ADB.
+- ⚡ **Optimized Low-Latency USB Bridge (Updated in v2.1.0):**
+  - `TCP_NODELAY`, `256 KB` loopback socket buffers, reusable packet buffers (zero per-packet heap allocations), `64 KB` USB IN reads, `1s` idle timeout, and faster socket tunnel polling.
+- 🎯 **Refined Mirror HUD & Controls (Updated in v2.1.0):**
+  - Razor-slim single-line Top HUD with standalone `×` disconnect circle, fixed-width tabular FPS readout (zero jitter), rounded switcher card, and direct `+` add-device button.
+  - Separated bottom dock: `[ ⏻  ☾ ]` anchored far left, `[ ←  ●  □ ]` mathematically centered, plus draggable Hide/Show eye button.
+- 📖 **Minimal Quick Guide & Resilient Update Checker (Updated in v2.1.0):**
+  - Concise 4-card Quick Guide inside the `(i)` Info dialog.
+  - Automatic fallback to GitHub web redirects when `api.github.com` hits unauthenticated `HTTP 403/429` rate limits on shared networks.
+- 📷 **QR Code Wireless Pairing (v2.0.0):**
   - Pair healthy Android 11+ phones in seconds using the built-in QR code (zero IP, port, or PIN typing).
   - Automatic mDNS discovery (`_adb-tls-pairing._tcp` & `_adb-tls-connect._tcp`) activates port `5555` automatically — with zero camera permission required on ReviveLink.
-- 🔄 **In-App Update Checker & Permanent Release Signing (New in v2.0.0):**
-  - Rate-limit safe 24-hour auto-check (with ETag caching) and manual check inside the top-bar Info dialog.
-  - Signed with a permanent release keystore for smooth in-place future updates.
-- 📡 **On-Demand Host Auto-Discovery (New in v1.3.0):**
+- 📡 **On-Demand Host Auto-Discovery (v1.3.0):**
   - Instant 1-tap radar discovery for remote devices over local Wi-Fi or Mobile Hotspots without manually looking up or typing changing dynamic DHCP IP addresses.
-- 🪶 **Headless Companion App — ReviveLink Host (New in v1.3.0):**
-  - Ultra-lightweight (~868 KB), 0-UI background listener specifically crafted for shattered touchscreen Android phones. Runs silently, auto-starts on boot, consumes 0% CPU, and answers discovery queries on-demand in milliseconds.
 - ⚡ **Zero-Lag Hardware Video Pipeline:** Direct H.264 (AVC) and H.265 (HEVC) hardware decoding via Android's native `MediaCodec` and low-latency `SurfaceView`.
 - 🎮 **Full Multi-Touch & Natural Touch Scrolling:**
   - Forward single and multi-touch gestures (tap, swipe, pinch-to-zoom, inertial glide scroll) with 100% full-canvas coverage and zero edge deadzones.
@@ -170,24 +179,27 @@ With ReviveLink, an Android phone acts as the **master controller**, connecting 
 4. Input the IP, pairing port, and 6-digit code, then tap **Pair Device**.
 5. Once pairing succeeds, tap **Connect Now** to begin mirroring immediately.
 
-### Mode 4: Broken Screen Recovery via ReviveLink Host (New in v1.3.0)
+### Mode 4: Broken Screen Recovery via ReLink Helper
 
 For devices with completely broken or unresponsive screens where you cannot check changing DHCP IP addresses:
 
-1. **One-Time Setup (at home with PC):**
-   - Install ReviveLink Host onto the broken phone via ADB:
+1. **One-Time Setup (while you have temporary PC/ADB access):**
+   - Install **ReLink Helper** onto the broken phone:
      ```bash
-     adb install ReviveLink-Host-v1.0.0.apk
+     adb install ReLink-Helper-v1.1.0.apk
+     adb shell settings put global adb_allowed_connection_time 0
+     adb shell pm grant com.revivelink.host android.permission.WRITE_SECURE_SETTINGS
+     adb shell dumpsys deviceidle whitelist +com.revivelink.host
      adb shell am start -n com.revivelink.host/.HeadlessTriggerActivity
      ```
-   - Ensure your client phone's Wi-Fi hotspot SSID and password are saved on the broken phone.
+     - `adb_allowed_connection_time 0` permanently disables Android's 7-day ADB key revocation (`unauthorized`).
+     - `WRITE_SECURE_SETTINGS` lets ReLink Helper maintain that setting and re-enable Wireless Debugging automatically.
+     - `deviceidle whitelist` keeps ReLink Helper alive against OEM battery killers.
+   - Ensure your controller phone's Wi-Fi hotspot SSID and password are saved on the broken phone.
 2. **On the Go (Zero PC Required):**
    - Turn on Mobile Hotspot (or connect to the same Wi-Fi) on your primary phone.
-   - The broken phone will auto-connect to the hotspot.
-   - Open **ReviveLink** on your primary phone and tap **Find Remote Phone (Host)**.
-   - Tap **FIND PHONE**.
-   - Within 1 second, your broken phone's live IP and model appear with a green **HOST READY** badge.
-   - Tap **Connect** to immediately view and control your broken phone!
+   - Open **ReviveLink** → tap **Find Device** → **FIND PHONE**.
+   - Within 1 second, your broken phone's live IP and model appear — tap **Connect**.
 
 ---
 

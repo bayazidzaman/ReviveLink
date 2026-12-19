@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -63,6 +64,7 @@ import com.revivelink.BuildConfig
 import com.revivelink.adb.AdbManager
 import com.revivelink.adb.AdbPairingManager
 import com.revivelink.discovery.HostDiscoveryManager
+import com.revivelink.scrcpy.ManagedDevice
 import com.revivelink.scrcpy.SessionState
 import com.revivelink.update.AppUpdateManager
 import com.revivelink.update.UpdateState
@@ -75,7 +77,10 @@ fun ConnectionScreen(
     sessionState: SessionState,
     usbAdbManager: UsbAdbManager,
     onConnect: (ip: String, port: Int, preset: StreamQualityPreset, turnScreenOff: Boolean, isUsb: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    connectedDevices: List<ManagedDevice> = emptyList(),
+    onResumeDevice: (String) -> Unit = {},
+    onDisconnectDevice: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -123,6 +128,7 @@ fun ConnectionScreen(
     var showPairingDialog by remember { mutableStateOf(false) }
     var showDiscoveryScreen by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showQuickGuideDialog by remember { mutableStateOf(false) }
 
     var isCurrentDevicePaired by remember { mutableStateOf(false) }
     LaunchedEffect(ipAddress, showPairingDialog) {
@@ -229,6 +235,15 @@ fun ConnectionScreen(
                     onInstall = { file -> updateManager.launchInstaller(file) },
                     onDismiss = { version -> updateManager.dismissVersion(version) },
                     onReset = { updateManager.resetState() }
+                )
+            }
+
+            if (connectedDevices.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                ActiveSessionsStrip(
+                    devices = connectedDevices,
+                    onResume = onResumeDevice,
+                    onDisconnect = onDisconnectDevice
                 )
             }
 
@@ -613,6 +628,21 @@ fun ConnectionScreen(
                             Text("Check for updates", fontWeight = FontWeight.SemiBold)
                         }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            showAboutDialog = false
+                            showQuickGuideDialog = true
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MonoBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Quick Guide",
+                            color = MonoTextPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -621,5 +651,135 @@ fun ConnectionScreen(
                 }
             }
         )
+    }
+
+    if (showQuickGuideDialog) {
+        AlertDialog(
+            onDismissRequest = { showQuickGuideDialog = false },
+            containerColor = MonoSurface,
+            titleContentColor = MonoTextPrimary,
+            textContentColor = MonoTextSecondary,
+            title = {
+                Text(
+                    text = "Quick Guide",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MonoTextPrimary
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GuideStepCard(
+                        title = "Wi-Fi (First time)",
+                        body = "Same Wi-Fi or Hotspot → Enable Wireless debugging → Pair Device (QR or code) → Connect."
+                    )
+                    GuideStepCard(
+                        title = "Broken Screen (Host)",
+                        body = "Install ReviveLink Host once on target phone → Find Device → Connect."
+                    )
+                    GuideStepCard(
+                        title = "USB Cable",
+                        body = "Enable USB debugging → Connect OTG/Type-C cable → Allow prompt → Connect."
+                    )
+                    GuideStepCard(
+                        title = "Mirror Controls",
+                        body = "← ● □ Nav  ·  ⏻ Power  ·  ☀ Display Off/On  ·  👁 Hide/Show"
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showQuickGuideDialog = false }) {
+                    Text("Got it", color = MonoTextPrimary, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun ActiveSessionsStrip(
+    devices: List<ManagedDevice>,
+    onResume: (String) -> Unit,
+    onDisconnect: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MonoSurface,
+        border = BorderStroke(1.dp, MonoBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "ACTIVE (${devices.size})",
+                color = MonoTextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp
+            )
+            devices.forEach { dev ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MonoSurfaceAlt, RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusDot(active = true)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = dev.lastKnownName,
+                            color = MonoTextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = if (dev.params.isUsb) "USB" else "${dev.params.ip}:${dev.params.port}",
+                            color = MonoTextSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                    }
+                    TextButton(onClick = { onResume(dev.id) }) {
+                        Text("Open", color = MonoTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = { onDisconnect(dev.id) }) {
+                        Text("Close", color = Color(0xFFF87171), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideStepCard(title: String, body: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MonoSurfaceAlt,
+        border = BorderStroke(1.dp, MonoBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                color = MonoTextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = body,
+                color = MonoTextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+        }
     }
 }
