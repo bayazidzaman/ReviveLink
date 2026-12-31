@@ -13,10 +13,10 @@
   <a href="https://github.com/bayazidzaman/ReviveLink/releases/latest">
     <img src="https://img.shields.io/github/v/release/bayazidzaman/ReviveLink?style=flat-square&color=18181B&label=release" alt="Latest Release"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.2.0/ReviveLink-v2.2.0.apk">
-    <img src="https://img.shields.io/badge/ReviveLink-v2.2.0-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.2.0"/>
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.0/ReviveLink-v2.3.0.apk">
+    <img src="https://img.shields.io/badge/ReviveLink-v2.3.0-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.0"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.1.0/ReLink-Helper-v1.1.0.apk">
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.0/ReLink-Helper-v1.1.0.apk">
     <img src="https://img.shields.io/badge/ReLink%20Helper-v1.1.0-22C55E?style=flat-square&logo=android&logoColor=white" alt="Download ReLink Helper v1.1.0"/>
   </a>
   <a href="LICENSE">
@@ -45,19 +45,20 @@
 - **Multi-device warm switching** — Keep multiple Wi-Fi devices connected in the background and switch full-screen in one tap from the top HUD (`● Device ▾`) or the Home screen `ACTIVE` strip. Only the visible device runs a `MediaCodec` decoder.
 - **ReLink Helper companion app** — Lightweight (~849 KB) headless APK (`com.revivelink.host`) for broken-screen devices. Responds to on-demand UDP discovery queries and includes an optional `WRITE_SECURE_SETTINGS` auto-guard to disable the 7-day ADB key timeout and keep Wireless Debugging enabled.
 - **Hardware video pipeline** — H.264/H.265 decoding with `MediaCodec` (`KEY_LOW_LATENCY`) rendering directly to a `SurfaceView`.
-- **Full touch and navigation controls** — Multi-touch forwarding, portrait lock, physical display off/on toggle, bidirectional clipboard sync, slim top HUD with fixed-width tabular FPS readout, separated bottom dock (`Power`, `Display Off/On`, `Back`, `Home`, `Recents`), and draggable hide/show toggle.
+- **Full touch, volume, and rotation controls** — Multi-touch forwarding, optional Auto-rotate (Landscape) mode for TV boxes/tablets/gaming, physical Volume Up/Down forwarding + on-screen Volume slider button, physical display off/on toggle, bidirectional clipboard sync, slim top HUD with fixed-width tabular FPS readout, separated bottom dock (`Power`, `Display Off/On`, `Back`, `Home`, `Recents`, `Volume`), and draggable hide/show toggle.
 - **In-app update checker and quick guide** — Checks GitHub Releases (with automatic fallback to public web redirects on `HTTP 403/429` API rate limits) and includes a short 4-card Quick Guide inside the Info dialog.
 
-## Quality Presets
+## Quality and FPS Options
 
-The following presets match the exact values in [ConnectionModels.kt](app/src/main/java/com/revivelink/ui/ConnectionModels.kt):
+Resolution and FPS are configured independently in [ConnectionModels.kt](app/src/main/java/com/revivelink/ui/ConnectionModels.kt), with automatic bitrate and keyframe interval tuning:
 
-| Preset | Max Size | Bitrate | Max FPS | Profile |
-| :--- | :---: | :---: | :---: | :--- |
-| `720p • 60 FPS` | `720` | `4 Mbps` | `60` | Zero Lag |
-| `720p • 30 FPS` | `720` | `2.5 Mbps` | `30` | Lite |
-| `1080p • 30 FPS` | `1080` | `6 Mbps` | `30` | Balanced |
-| `1080p • 60 FPS` | `1080` | `8 Mbps` | `60` | Pro HD |
+| Quality | `30 FPS` | `60 FPS` | `90 FPS` | `i-frame-interval` |
+| :--- | :---: | :---: | :---: | :---: |
+| `360p` | `0.8 Mbps` | `1.2 Mbps` | `1.6 Mbps` | `4` |
+| `480p` | `1.2 Mbps` | `1.8 Mbps` | `2.4 Mbps` | `4` |
+| `720p` | `2.5 Mbps` | `4 Mbps` | `5.5 Mbps` | `2` |
+| `1080p` | `6 Mbps` | `8 Mbps` | `10 Mbps` | `2` |
+| `Max` (native) | `8 Mbps` | `12 Mbps` | `16 Mbps` | `2` |
 
 ## Setup
 

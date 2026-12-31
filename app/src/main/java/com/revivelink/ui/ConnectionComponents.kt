@@ -238,14 +238,19 @@ fun QuickActionTile(
 }
 
 @Composable
-fun QualityPresetRow(
-    presets: List<StreamQualityPreset>,
-    selectedPreset: StreamQualityPreset,
+fun QualityAndFpsSelector(
+    resolutions: List<ResolutionOption>,
+    selectedResolution: ResolutionOption,
+    fpsOptions: List<Int>,
+    selectedFps: Int,
+    computedBitrateLabel: String,
     enabled: Boolean,
-    onSelect: (Int, StreamQualityPreset) -> Unit,
+    onSelectResolution: (Int, ResolutionOption) -> Unit,
+    onSelectFps: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
+        // Row 1: Quality / Resolution
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -258,7 +263,7 @@ fun QualityPresetRow(
                 color = MonoTextSecondary
             )
             Text(
-                text = selectedPreset.subtitle,
+                text = "${selectedResolution.label} · $selectedFps FPS · $computedBitrateLabel",
                 fontSize = 11.5.sp,
                 color = MonoTextMuted
             )
@@ -273,11 +278,10 @@ fun QualityPresetRow(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            presets.forEachIndexed { index, preset ->
-                val isSelected = preset == selectedPreset
-                val shortLabel = preset.title.replace(" FPS", "").replace(" • ", "·")
+            resolutions.forEachIndexed { index, option ->
+                val isSelected = option == selectedResolution
                 Surface(
-                    onClick = { if (enabled) onSelect(index, preset) },
+                    onClick = { if (enabled) onSelectResolution(index, option) },
                     shape = RoundedCornerShape(9.dp),
                     color = if (isSelected) MonoTextPrimary else Color.Transparent,
                     modifier = Modifier.weight(1f)
@@ -287,7 +291,50 @@ fun QualityPresetRow(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = shortLabel,
+                            text = option.label,
+                            fontSize = 11.5.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) MonoBg else MonoTextSecondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Row 2: FPS
+        Text(
+            text = "FPS",
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MonoTextSecondary
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MonoSurfaceAlt, RoundedCornerShape(12.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            fpsOptions.forEach { fps ->
+                val isSelected = fps == selectedFps
+                Surface(
+                    onClick = { if (enabled) onSelectFps(fps) },
+                    shape = RoundedCornerShape(9.dp),
+                    color = if (isSelected) MonoTextPrimary else Color.Transparent,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "$fps FPS",
                             fontSize = 11.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) MonoBg else MonoTextSecondary,

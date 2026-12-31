@@ -90,7 +90,8 @@ class AdbManager(private val context: Context) {
         maxSize: Int = 1280,
         bitRate: Int = 8000000,
         maxFps: Int = 30,
-        lockPortrait: Boolean = true
+        lockPortrait: Boolean = true,
+        iFrameInterval: Int = 2
     ): AdbShellStream = withContext(Dispatchers.IO) {
         val currentDadb = dadb ?: throw IllegalStateException("Not connected to ADB")
         
@@ -106,11 +107,12 @@ class AdbManager(private val context: Context) {
         // audio=false: Focus on video and touch responsiveness
         // control=true: Enable touch/keyboard injection
         // send_frame_meta=true: 12-byte packet headers (PTS + packet size)
-        // capture_orientation=@0: Only set when lockPortrait=true so auto-rotate/landscape mode follows target
+        // maxSize <= 0 omits max_size so scrcpy-server streams at native resolution (Max)
+        val maxSizeFlag = if (maxSize > 0) "max_size=$maxSize " else ""
         val orientationFlag = if (lockPortrait) " capture_orientation=@0" else ""
         val cmd = "CLASSPATH=$REMOTE_SERVER_PATH app_process / com.genymobile.scrcpy.Server $version " +
                 "tunnel_forward=true audio=false control=true send_frame_meta=true stay_awake=true " +
-                "max_size=$maxSize video_bit_rate=$bitRate max_fps=$maxFps codec_options=i-frame-interval=1$orientationFlag"
+                "${maxSizeFlag}video_bit_rate=$bitRate max_fps=$maxFps codec_options=i-frame-interval=$iFrameInterval$orientationFlag"
 
         Log.d(TAG, "Executing scrcpy-server shell command: $cmd")
         val stream = currentDadb.openShell(cmd)

@@ -146,10 +146,18 @@ fun ConnectionScreen(
         updateManager.checkForUpdates(force = false)
     }
 
-    val presets = remember { DefaultQualityPresets }
-    var selectedPreset by remember {
-        val savedIndex = sharedPrefs.getInt("last_preset_index", 0)
-        mutableStateOf(presets.getOrElse(savedIndex) { presets[0] })
+    val resolutions = remember { DefaultResolutionOptions }
+    val fpsOptions = remember { DefaultFpsOptions }
+    var selectedResolution by remember {
+        val savedIndex = sharedPrefs.getInt("last_resolution_index", 2) // default: 720p
+        mutableStateOf(resolutions.getOrElse(savedIndex) { resolutions[2] })
+    }
+    var selectedFps by remember {
+        val savedFps = sharedPrefs.getInt("last_fps", 60)
+        mutableStateOf(if (savedFps in fpsOptions) savedFps else 60)
+    }
+    val selectedPreset = remember(selectedResolution, selectedFps) {
+        buildQualityPreset(selectedResolution, selectedFps)
     }
     val currentPreset by rememberUpdatedState(selectedPreset)
     val currentScreenOff by rememberUpdatedState(turnScreenOffOnConnect)
@@ -555,13 +563,20 @@ fun ConnectionScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    QualityPresetRow(
-                        presets = presets,
-                        selectedPreset = selectedPreset,
+                    QualityAndFpsSelector(
+                        resolutions = resolutions,
+                        selectedResolution = selectedResolution,
+                        fpsOptions = fpsOptions,
+                        selectedFps = selectedFps,
+                        computedBitrateLabel = selectedPreset.subtitle,
                         enabled = !isConnecting,
-                        onSelect = { index, preset ->
-                            selectedPreset = preset
-                            sharedPrefs.edit().putInt("last_preset_index", index).apply()
+                        onSelectResolution = { index, option ->
+                            selectedResolution = option
+                            sharedPrefs.edit().putInt("last_resolution_index", index).apply()
+                        },
+                        onSelectFps = { fps ->
+                            selectedFps = fps
+                            sharedPrefs.edit().putInt("last_fps", fps).apply()
                         }
                     )
 
@@ -637,7 +652,7 @@ fun ConnectionScreen(
                 TextButton(onClick = { showSupportScreen = true }) {
                     Text(
                         text = "Support ReviveLink",
-                        color = MonoTextMuted,
+                        color = MonoTextPrimary,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
                     )
