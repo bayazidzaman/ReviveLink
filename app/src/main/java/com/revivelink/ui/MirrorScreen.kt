@@ -126,11 +126,7 @@ fun MirrorScreen(
     }
 
     DisposableEffect(deviceId) {
-        activity?.requestedOrientation = if (autoRotate) {
-            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         onDispose {
             // Keep warm ADB session alive in DeviceSessionManager; detach surface only
             session.notifySurfaceDestroyed()
@@ -147,7 +143,7 @@ fun MirrorScreen(
             activity?.requestedOrientation = if (st.width > st.height) {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             } else {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             }
         }
     }

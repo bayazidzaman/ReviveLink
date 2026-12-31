@@ -13,10 +13,10 @@
   <a href="https://github.com/bayazidzaman/ReviveLink/releases/latest">
     <img src="https://img.shields.io/github/v/release/bayazidzaman/ReviveLink?style=flat-square&color=18181B&label=release" alt="Latest Release"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.0/ReviveLink-v2.3.0.apk">
-    <img src="https://img.shields.io/badge/ReviveLink-v2.3.0-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.0"/>
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.1/ReviveLink-v2.3.1.apk">
+    <img src="https://img.shields.io/badge/ReviveLink-v2.3.1-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.1"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.0/ReLink-Helper-v1.1.0.apk">
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.1/ReLink-Helper-v1.1.0.apk">
     <img src="https://img.shields.io/badge/ReLink%20Helper-v1.1.0-22C55E?style=flat-square&logo=android&logoColor=white" alt="Download ReLink Helper v1.1.0"/>
   </a>
   <a href="LICENSE">

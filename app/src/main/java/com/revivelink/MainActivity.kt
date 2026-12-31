@@ -1,5 +1,6 @@
 package com.revivelink
 
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -94,8 +95,16 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val hasAnyDevice = connectedDevices.isNotEmpty()
+                    val isPhoneScreen = resources.configuration.smallestScreenWidthDp < 600
                     LaunchedEffect(isMirroring, connectedDevices.size, activeDevice?.id) {
                         setImmersiveMode(isMirroring)
+                        if (!isMirroring) {
+                            requestedOrientation = if (isPhoneScreen) {
+                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            } else {
+                                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                            }
+                        }
                         if (hasAnyDevice) {
                             try {
                                 val targetLabel = when {
