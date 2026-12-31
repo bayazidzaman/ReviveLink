@@ -26,3 +26,7 @@ scratch/
 *.jks
 *.keystore
 keystore.properties
+
+# Local agent instructions / rules
+GEMINI.md
+.agents/
