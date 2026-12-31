@@ -32,9 +32,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.revivelink.R
 import com.revivelink.usb.UsbAdbManager
 
 @Composable
@@ -75,9 +77,9 @@ fun UsbConnectionCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = if (discoveredUsbDevice != null) {
-                                discoveredUsbDevice.device.productName ?: "USB ADB Device"
+                                discoveredUsbDevice.device.productName ?: stringResource(R.string.usb_device_default)
                             } else {
-                                "No USB Device Detected"
+                                stringResource(R.string.usb_no_device)
                             },
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp,
@@ -95,7 +97,7 @@ fun UsbConnectionCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
-                                contentDescription = "Scan",
+                                contentDescription = stringResource(R.string.action_refresh),
                                 tint = MonoTextPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -116,7 +118,7 @@ fun UsbConnectionCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Ready to mirror via USB cable (Direct OTG)",
+                                text = stringResource(R.string.usb_ready_hint),
                                 fontSize = 11.5.sp,
                                 color = Color(0xFF34D399)
                             )
@@ -148,13 +150,13 @@ fun UsbConnectionCard(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Activating Port 5555…",
+                                    text = stringResource(R.string.usb_activating_port),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             } else {
                                 Text(
-                                    text = "Switch to Wireless Mode",
+                                    text = stringResource(R.string.usb_switch_wireless),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -162,14 +164,14 @@ fun UsbConnectionCard(
                         }
                     } else {
                         Text(
-                            text = "Tap Connect below to allow USB access and start mirroring automatically",
+                            text = stringResource(R.string.usb_permission_hint),
                             fontSize = 11.5.sp,
                             color = MonoTextSecondary
                         )
                     }
                 } else {
                     Text(
-                        text = "Connect broken phone using Type-C cable & enable USB Debugging",
+                        text = stringResource(R.string.usb_connect_hint),
                         fontSize = 11.sp,
                         color = Color(0xFF64748B)
                     )

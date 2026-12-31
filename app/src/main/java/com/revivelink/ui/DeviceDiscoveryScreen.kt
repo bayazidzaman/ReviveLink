@@ -52,10 +52,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.revivelink.R
 import com.revivelink.discovery.DiscoveredHostDevice
 import com.revivelink.discovery.HostDiscoveryManager
 import kotlinx.coroutines.launch
@@ -130,7 +132,7 @@ fun DeviceDiscoveryScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                             tint = MonoTextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -141,13 +143,13 @@ fun DeviceDiscoveryScreen(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Find Device",
+                        text = stringResource(R.string.action_find_device),
                         color = MonoTextPrimary,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "On-demand discovery",
+                        text = stringResource(R.string.discovery_subtitle),
                         color = MonoTextMuted,
                         fontSize = 11.5.sp
                     )
@@ -159,7 +161,7 @@ fun DeviceDiscoveryScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh",
+                        contentDescription = stringResource(R.string.action_refresh),
                         tint = if (isSearching) MonoTextMuted else MonoTextPrimary
                     )
                 }
@@ -254,7 +256,7 @@ fun DeviceDiscoveryScreen(
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Scanning…",
+                                text = stringResource(R.string.discovery_scanning),
                                 color = MonoTextSecondary,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -262,13 +264,13 @@ fun DeviceDiscoveryScreen(
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Radar,
-                                contentDescription = "Scan for Host",
+                                contentDescription = stringResource(R.string.discovery_cd_scan),
                                 tint = MonoBg,
                                 modifier = Modifier.size(28.dp)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "SCAN",
+                                text = stringResource(R.string.discovery_scan),
                                 color = MonoBg,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -288,7 +290,7 @@ fun DeviceDiscoveryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "DISCOVERED",
+                    text = stringResource(R.string.discovery_header),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = MonoTextMuted,
@@ -296,7 +298,7 @@ fun DeviceDiscoveryScreen(
                 )
                 if (discoveredDevices.isNotEmpty()) {
                     Text(
-                        text = "${discoveredDevices.size} found",
+                        text = stringResource(R.string.discovery_found_count, discoveredDevices.size),
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium,
                         color = MonoSuccess
@@ -325,11 +327,11 @@ fun DeviceDiscoveryScreen(
                     ) {
                         Text(
                             text = if (isSearching) {
-                                "Looking for ReviveLink Host…"
+                                stringResource(R.string.discovery_searching)
                             } else if (searchTriggered) {
-                                "No hosts found"
+                                stringResource(R.string.discovery_none_found)
                             } else {
-                                "Tap SCAN to find devices"
+                                stringResource(R.string.discovery_empty_prompt)
                             },
                             fontSize = 14.5.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -337,7 +339,7 @@ fun DeviceDiscoveryScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Make sure ReviveLink Host is running on the other phone over the same Wi-Fi or Hotspot.",
+                            text = stringResource(R.string.discovery_empty_hint),
                             fontSize = 12.sp,
                             color = MonoTextMuted,
                             textAlign = TextAlign.Center,
@@ -370,7 +372,7 @@ fun DeviceDiscoveryScreen(
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "Hotspot Settings",
+                                    text = stringResource(R.string.discovery_hotspot_settings),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = MonoTextPrimary
@@ -445,7 +447,7 @@ fun DeviceDiscoveryScreen(
                                     )
                                 ) {
                                     Text(
-                                        text = "Connect",
+                                        text = stringResource(R.string.action_connect),
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold
                                     )

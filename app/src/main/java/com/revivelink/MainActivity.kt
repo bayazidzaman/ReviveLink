@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                                     finish()
                                 } else {
                                     lastHomeBackTime = now
-                                    Toast.makeText(this@MainActivity, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this@MainActivity, getString(R.string.press_back_again_to_exit), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }

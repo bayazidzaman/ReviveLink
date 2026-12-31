@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,7 +70,7 @@ fun SupportScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                             tint = MonoTextPrimary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -77,7 +78,7 @@ fun SupportScreen(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Support",
+                    text = stringResource(R.string.support_title),
                     color = MonoTextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
@@ -101,14 +102,14 @@ fun SupportScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "ReviveLink v${BuildConfig.VERSION_NAME}",
+                        text = stringResource(R.string.support_version, BuildConfig.VERSION_NAME),
                         color = MonoTextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Free & open source · No ads, no locked features.\nOptional support via Bangla QR:",
+                        text = stringResource(R.string.support_subtitle),
                         color = MonoTextSecondary,
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,
@@ -124,7 +125,7 @@ fun SupportScreen(
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.bangla_donate_qr),
-                            contentDescription = "Bangla QR — Bayazid Zaman / ReviveLink (kothbel)",
+                            contentDescription = stringResource(R.string.support_qr_cd),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .padding(10.dp)
@@ -142,7 +143,7 @@ fun SupportScreen(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Merchant: kothbel (purely optional)",
+                        text = stringResource(R.string.support_merchant),
                         color = MonoTextMuted,
                         fontSize = 11.5.sp
                     )

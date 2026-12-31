@@ -58,11 +58,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.revivelink.BuildConfig
+import com.revivelink.R
 import com.revivelink.adb.AdbManager
 import com.revivelink.adb.AdbPairingManager
 import com.revivelink.discovery.HostDiscoveryManager
@@ -184,7 +186,7 @@ fun ConnectionScreen(
                     }
                 } else if (!granted) {
                     switchStatusIsError = true
-                    switchStatusMessage = "USB permission denied. Tap Connect to allow again."
+                    switchStatusMessage = context.getString(R.string.usb_permission_denied)
                 }
             }
         )
@@ -338,7 +340,7 @@ fun ConnectionScreen(
                                 val knownName = deviceNamesByIp[ipAddress.trim()]
                                 val displayPort = portText.ifBlank { "5555" }
                                 Text(
-                                    text = knownName ?: ipAddress.ifBlank { "No target set" },
+                                    text = knownName ?: ipAddress.ifBlank { stringResource(R.string.no_target_set) },
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MonoTextPrimary,
@@ -348,11 +350,14 @@ fun ConnectionScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     StatusDot(active = isCurrentDevicePaired)
                                     Spacer(modifier = Modifier.width(6.dp))
+                                    val pairedLabel = stringResource(
+                                        if (isCurrentDevicePaired) R.string.status_paired else R.string.status_not_paired
+                                    )
                                     Text(
                                         text = if (knownName != null) {
-                                            "${if (isCurrentDevicePaired) "Paired" else "Not paired"} · ${ipAddress.trim()}:$displayPort"
+                                            "$pairedLabel · ${ipAddress.trim()}:$displayPort"
                                         } else {
-                                            "Port $displayPort · ${if (isCurrentDevicePaired) "Paired" else "Not paired"}"
+                                            stringResource(R.string.label_port_status, pairedLabel, displayPort)
                                         },
                                         fontSize = 11.5.sp,
                                         color = MonoTextSecondary,
@@ -378,7 +383,7 @@ fun ConnectionScreen(
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = if (showEditIp) "Done" else "Edit",
+                                        text = stringResource(if (showEditIp) R.string.action_done else R.string.action_edit),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MonoTextPrimary
@@ -432,7 +437,7 @@ fun ConnectionScreen(
                                         OutlinedTextField(
                                             value = ipAddress,
                                             onValueChange = { ipAddress = it },
-                                            label = { Text("IP Address") },
+                                            label = { Text(stringResource(R.string.label_ip_address)) },
                                             singleLine = true,
                                             enabled = !isConnecting,
                                             modifier = Modifier.fillMaxWidth().menuAnchor(),
@@ -467,7 +472,7 @@ fun ConnectionScreen(
                                     OutlinedTextField(
                                         value = portText,
                                         onValueChange = { portText = it },
-                                        label = { Text("Port") },
+                                        label = { Text(stringResource(R.string.label_port)) },
                                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                         singleLine = true,
                                         enabled = !isConnecting,
@@ -510,11 +515,14 @@ fun ConnectionScreen(
                                         }
                                         portText = "5555"
                                         switchStatusIsError = false
-                                        switchStatusMessage = "Port 5555 activated! Unplug cable and connect via Wi-Fi."
+                                        switchStatusMessage = context.getString(R.string.usb_wireless_activated)
                                         selectedMode = ConnectionMode.WIFI
                                     }.onFailure { err ->
                                         switchStatusIsError = true
-                                        switchStatusMessage = "Error: ${err.message ?: "Wireless activation failed"}"
+                                        switchStatusMessage = context.getString(
+                                            R.string.usb_wireless_error,
+                                            err.message ?: context.getString(R.string.usb_wireless_failed)
+                                        )
                                     }
                                 }
                             }
@@ -535,14 +543,14 @@ fun ConnectionScreen(
                 ) {
                     QuickActionTile(
                         icon = Icons.Default.Radar,
-                        title = "Find Device",
+                        title = stringResource(R.string.action_find_device),
                         enabled = !isConnecting,
                         onClick = { showDiscoveryScreen = true },
                         modifier = Modifier.weight(1f)
                     )
                     QuickActionTile(
                         icon = Icons.Default.QrCode2,
-                        title = "Pair Device",
+                        title = stringResource(R.string.action_pair_device),
                         enabled = !isConnecting,
                         onClick = {
                             pairingManager.resetState()
@@ -651,7 +659,7 @@ fun ConnectionScreen(
             ) {
                 TextButton(onClick = { showSupportScreen = true }) {
                     Text(
-                        text = "Support ReviveLink",
+                        text = stringResource(R.string.link_support_revivelink),
                         color = MonoTextPrimary,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Medium
@@ -685,7 +693,7 @@ fun ConnectionScreen(
             textContentColor = MonoTextSecondary,
             title = {
                 Text(
-                    text = "ReviveLink",
+                    text = stringResource(R.string.app_name),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MonoTextPrimary
@@ -694,7 +702,7 @@ fun ConnectionScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Version ${BuildConfig.VERSION_NAME}",
+                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
                         fontSize = 13.sp,
                         color = MonoTextSecondary
                     )
@@ -725,11 +733,11 @@ fun ConnectionScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Checking…", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_checking_updates), fontWeight = FontWeight.SemiBold)
                         } else {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Check for updates", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.action_check_updates), fontWeight = FontWeight.SemiBold)
                         }
                     }
                     OutlinedButton(
@@ -742,7 +750,7 @@ fun ConnectionScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Quick Guide",
+                            text = stringResource(R.string.action_quick_guide),
                             color = MonoTextPrimary,
                             fontWeight = FontWeight.Medium
                         )
@@ -751,7 +759,7 @@ fun ConnectionScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = false }) {
-                    Text("Close", color = MonoTextSecondary)
+                    Text(stringResource(R.string.action_close), color = MonoTextSecondary)
                 }
             }
         )
@@ -765,7 +773,7 @@ fun ConnectionScreen(
             textContentColor = MonoTextSecondary,
             title = {
                 Text(
-                    text = "Quick Guide",
+                    text = stringResource(R.string.action_quick_guide),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = MonoTextPrimary
@@ -774,26 +782,26 @@ fun ConnectionScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     GuideStepCard(
-                        title = "Wi-Fi (First time)",
-                        body = "Same Wi-Fi or Hotspot → Enable Wireless debugging → Pair Device (QR or code) → Connect."
+                        title = stringResource(R.string.guide_wifi_title),
+                        body = stringResource(R.string.guide_wifi_body)
                     )
                     GuideStepCard(
-                        title = "Broken Screen (Host)",
-                        body = "Install ReviveLink Host once on target phone → Find Device → Connect."
+                        title = stringResource(R.string.guide_host_title),
+                        body = stringResource(R.string.guide_host_body)
                     )
                     GuideStepCard(
-                        title = "USB Cable",
-                        body = "Enable USB debugging → Connect OTG/Type-C cable → Allow prompt → Connect."
+                        title = stringResource(R.string.guide_usb_title),
+                        body = stringResource(R.string.guide_usb_body)
                     )
                     GuideStepCard(
-                        title = "Mirror Controls",
-                        body = "← ● □ Nav  ·  ⏻ Power  ·  ☀ Display Off/On  ·  👁 Hide/Show"
+                        title = stringResource(R.string.guide_controls_title),
+                        body = stringResource(R.string.guide_controls_body)
                     )
                 }
             },
             confirmButton = {
                 TextButton(onClick = { showQuickGuideDialog = false }) {
-                    Text("Got it", color = MonoTextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_got_it), color = MonoTextPrimary, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
@@ -817,7 +825,7 @@ private fun ActiveSessionsStrip(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "ACTIVE (${devices.size})",
+                text = stringResource(R.string.active_sessions_header, devices.size),
                 color = MonoTextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -842,17 +850,17 @@ private fun ActiveSessionsStrip(
                             maxLines = 1
                         )
                         Text(
-                            text = if (dev.params.isUsb) "USB" else "${dev.params.ip}:${dev.params.port}",
+                            text = if (dev.params.isUsb) stringResource(R.string.label_usb_short) else "${dev.params.ip}:${dev.params.port}",
                             color = MonoTextSecondary,
                             fontSize = 11.sp,
                             maxLines = 1
                         )
                     }
                     TextButton(onClick = { onResume(dev.id) }) {
-                        Text("Open", color = MonoTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_open), color = MonoTextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     TextButton(onClick = { onDisconnect(dev.id) }) {
-                        Text("Close", color = Color(0xFFF87171), fontSize = 12.sp)
+                        Text(stringResource(R.string.action_close), color = Color(0xFFF87171), fontSize = 12.sp)
                     }
                 }
             }

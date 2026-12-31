@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.revivelink.R
 import com.revivelink.control.ControlMessage
 import com.revivelink.scrcpy.ManagedDevice
 import com.revivelink.scrcpy.ScrcpySession
@@ -392,7 +394,7 @@ fun MirrorScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 val state = sessionState
                 val isConnected = state is SessionState.Connected
-                val deviceTitle = if (state is SessionState.Connected) state.deviceName else "Connecting…"
+                val deviceTitle = if (state is SessionState.Connected) state.deviceName else stringResource(R.string.mirror_connecting)
                 val resText = if (state is SessionState.Connected) "${state.width}×${state.height}" else ""
 
                 // Slim Top Row: Standalone (×) + Main Capsule Pill ([ ● SM-S9080  60fps ▾ | (+) ])
@@ -417,7 +419,7 @@ fun MirrorScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Disconnect",
+                                contentDescription = stringResource(R.string.action_disconnect),
                                 tint = Color(0xFFF87171),
                                 modifier = Modifier.size(18.dp)
                             )
@@ -457,7 +459,7 @@ fun MirrorScreen(
                                 if (isConnected) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "${fps}fps",
+                                        text = stringResource(R.string.mirror_fps_short, fps),
                                         color = MonoTextSecondary,
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Medium,
@@ -473,7 +475,7 @@ fun MirrorScreen(
                                     Spacer(modifier = Modifier.width(2.dp))
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowDown,
-                                        contentDescription = "Switch device",
+                                        contentDescription = stringResource(R.string.mirror_cd_switch_device),
                                         tint = MonoTextSecondary,
                                         modifier = Modifier.size(15.dp)
                                     )
@@ -502,7 +504,7 @@ fun MirrorScreen(
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Add,
-                                        contentDescription = "Add device",
+                                        contentDescription = stringResource(R.string.mirror_cd_add_device),
                                         tint = MonoTextPrimary,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -534,8 +536,8 @@ fun MirrorScreen(
                             connectedDevices.forEach { dev ->
                                 val isActive = dev.id == deviceId
                                 val subtitle = when {
-                                    isActive && resText.isNotEmpty() -> "$resText · $fps FPS"
-                                    dev.params.isUsb -> "USB"
+                                    isActive && resText.isNotEmpty() -> stringResource(R.string.mirror_res_fps, resText, fps)
+                                    dev.params.isUsb -> stringResource(R.string.label_usb_short)
                                     else -> "${dev.params.ip}:${dev.params.port}"
                                 }
                                 Row(
@@ -628,7 +630,7 @@ fun MirrorScreen(
                     ) {
                         DockButton(
                             icon = Icons.Default.PowerSettingsNew,
-                            contentDescription = "Remote Power",
+                            contentDescription = stringResource(R.string.mirror_cd_power),
                             tint = Color(0xFFF87171),
                             size = 38.dp,
                             iconSize = 18.dp,
@@ -637,7 +639,7 @@ fun MirrorScreen(
 
                         DockButton(
                             icon = if (isPhysicalScreenOff) Icons.Default.DarkMode else Icons.Default.LightMode,
-                            contentDescription = if (isPhysicalScreenOff) "Turn Display On" else "Turn Display Off",
+                            contentDescription = if (isPhysicalScreenOff) stringResource(R.string.mirror_cd_display_on) else stringResource(R.string.mirror_cd_display_off),
                             tint = if (isPhysicalScreenOff) MonoTextPrimary else MonoTextSecondary,
                             size = 38.dp,
                             iconSize = 18.dp,
@@ -664,7 +666,7 @@ fun MirrorScreen(
                     ) {
                         DockButton(
                             icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Remote Back",
+                            contentDescription = stringResource(R.string.mirror_cd_back),
                             tint = MonoTextPrimary,
                             size = 42.dp,
                             iconSize = 19.dp,
@@ -673,7 +675,7 @@ fun MirrorScreen(
 
                         DockButton(
                             icon = Icons.Default.FiberManualRecord,
-                            contentDescription = "Remote Home (Minimize)",
+                            contentDescription = stringResource(R.string.mirror_cd_home),
                             tint = MonoTextPrimary,
                             size = 42.dp,
                             iconSize = 18.dp,
@@ -682,7 +684,7 @@ fun MirrorScreen(
 
                         DockButton(
                             icon = Icons.Default.CropSquare,
-                            contentDescription = "Remote Recents",
+                            contentDescription = stringResource(R.string.mirror_cd_recents),
                             tint = MonoTextPrimary,
                             size = 42.dp,
                             iconSize = 19.dp,
@@ -706,7 +708,7 @@ fun MirrorScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Remote Volume",
+                            contentDescription = stringResource(R.string.mirror_cd_volume),
                             tint = MonoTextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -740,7 +742,7 @@ fun MirrorScreen(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = if (showControls) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = if (showControls) "Hide Controls" else "Show Controls",
+                    contentDescription = if (showControls) stringResource(R.string.mirror_cd_hide_controls) else stringResource(R.string.mirror_cd_show_controls),
                     tint = if (showControls) MonoTextSecondary else MonoTextPrimary,
                     modifier = Modifier.size(20.dp)
                 )

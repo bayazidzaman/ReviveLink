@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -87,7 +88,7 @@ fun CompactTopBar(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.app_logo),
-                    contentDescription = "ReviveLink Logo",
+                    contentDescription = stringResource(R.string.cd_app_logo),
                     modifier = Modifier
                         .padding(3.dp)
                         .clip(RoundedCornerShape(9.dp))
@@ -95,7 +96,7 @@ fun CompactTopBar(
             }
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "ReviveLink",
+                text = stringResource(R.string.app_name),
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 color = MonoTextPrimary,
@@ -132,7 +133,7 @@ fun CompactTopBar(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Wi-Fi",
+                            text = stringResource(R.string.mode_wifi),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (isWifi) MonoBg else MonoTextSecondary
@@ -157,7 +158,7 @@ fun CompactTopBar(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "USB",
+                            text = stringResource(R.string.mode_usb),
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (!isWifi) MonoBg else MonoTextSecondary
@@ -178,7 +179,7 @@ fun CompactTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Default.Info,
-                            contentDescription = "About & Updates",
+                            contentDescription = stringResource(R.string.cd_about_updates),
                             tint = MonoTextSecondary,
                             modifier = Modifier.size(17.dp)
                         )
@@ -257,13 +258,13 @@ fun QualityAndFpsSelector(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Quality",
+                text = stringResource(R.string.label_quality),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MonoTextSecondary
             )
             Text(
-                text = "${selectedResolution.label} · $selectedFps FPS · $computedBitrateLabel",
+                text = stringResource(R.string.label_quality_summary, selectedResolution.label, selectedFps, computedBitrateLabel),
                 fontSize = 11.5.sp,
                 color = MonoTextMuted
             )
@@ -306,7 +307,7 @@ fun QualityAndFpsSelector(
 
         // Row 2: FPS
         Text(
-            text = "FPS",
+            text = stringResource(R.string.label_fps),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = MonoTextSecondary
@@ -334,7 +335,7 @@ fun QualityAndFpsSelector(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "$fps FPS",
+                            text = stringResource(R.string.label_fps_value, fps),
                             fontSize = 11.5.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = if (isSelected) MonoBg else MonoTextSecondary,
@@ -366,7 +367,7 @@ fun ScreenOffRow(
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
-            text = "Turn target screen off",
+            text = stringResource(R.string.toggle_screen_off),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = MonoTextPrimary,
@@ -405,7 +406,7 @@ fun AutoRotateRow(
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
-            text = "Auto-rotate (Landscape)",
+            text = stringResource(R.string.toggle_auto_rotate),
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             color = MonoTextPrimary,
@@ -457,7 +458,7 @@ fun ConnectActionButton(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Connecting...",
+                    text = stringResource(R.string.action_connecting),
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -471,7 +472,7 @@ fun ConnectActionButton(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (isUsbMode) "Connect via USB" else "Connect",
+                    text = if (isUsbMode) stringResource(R.string.action_connect_usb) else stringResource(R.string.action_connect),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -543,7 +544,7 @@ fun ConnectionStatusBanner(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ErrorOutline,
-                            contentDescription = "Error",
+                            contentDescription = stringResource(R.string.label_error),
                             tint = MonoError,
                             modifier = Modifier.size(18.dp)
                         )
@@ -584,19 +585,19 @@ fun UpdateBanner(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Update available (${state.info.versionName})",
+                            text = stringResource(R.string.update_available_title, state.info.versionName),
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = MonoTextPrimary
                         )
                         Text(
-                            text = "Tap to download from GitHub",
+                            text = stringResource(R.string.update_available_subtitle),
                             fontSize = 11.sp,
                             color = MonoTextMuted
                         )
                     }
                     TextButton(onClick = { onDismiss(state.info.versionName) }) {
-                        Text("Later", color = MonoTextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_later), color = MonoTextMuted, fontSize = 12.sp)
                     }
                     Surface(
                         onClick = { onDownload(state.info) },
@@ -604,7 +605,7 @@ fun UpdateBanner(
                         color = MonoTextPrimary
                     ) {
                         Text(
-                            text = "Update",
+                            text = stringResource(R.string.action_update),
                             color = MonoBg,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -623,7 +624,7 @@ fun UpdateBanner(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "Downloading update… ${state.progressPercent}%",
+                        text = stringResource(R.string.update_downloading, state.progressPercent),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         color = MonoTextPrimary
@@ -653,7 +654,7 @@ fun UpdateBanner(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Update ready to install",
+                        text = stringResource(R.string.update_ready),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = MonoTextPrimary,
@@ -665,7 +666,7 @@ fun UpdateBanner(
                         color = MonoTextPrimary
                     ) {
                         Text(
-                            text = "Install",
+                            text = stringResource(R.string.action_install),
                             color = MonoBg,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -687,13 +688,13 @@ fun UpdateBanner(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "You're on the latest version.",
+                        text = stringResource(R.string.update_up_to_date),
                         fontSize = 12.sp,
                         color = MonoTextSecondary,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onReset) {
-                        Text("OK", color = MonoTextPrimary, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_ok), color = MonoTextPrimary, fontSize = 12.sp)
                     }
                 }
             }
@@ -716,7 +717,7 @@ fun UpdateBanner(
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = onReset) {
-                        Text("OK", color = MonoTextPrimary, fontSize = 12.sp)
+                        Text(stringResource(R.string.action_ok), color = MonoTextPrimary, fontSize = 12.sp)
                     }
                 }
             }

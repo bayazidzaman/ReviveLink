@@ -47,11 +47,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.revivelink.R
 import com.revivelink.adb.AdbMdnsDiscovery
 import com.revivelink.adb.AdbPairingManager
 import com.revivelink.adb.PairingState
@@ -112,7 +114,7 @@ fun WirelessPairingDialog(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Wireless Pairing (Android 11+)",
+                    text = stringResource(R.string.pairing_title),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -155,7 +157,7 @@ fun WirelessPairingDialog(
                     ) {
                         Icon(Icons.Default.QrCode2, contentDescription = null, tint = qrFg, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("QR Code", color = qrFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.pairing_tab_qr), color = qrFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Row(
@@ -175,7 +177,7 @@ fun WirelessPairingDialog(
                     ) {
                         Icon(Icons.Default.Pin, contentDescription = null, tint = codeFg, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Pairing Code", color = codeFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.pairing_tab_code), color = codeFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -183,7 +185,7 @@ fun WirelessPairingDialog(
 
                 if (isQrMode) {
                     Text(
-                        text = "On target phone:\nDeveloper Options → Wireless debugging → Pair device with QR code",
+                        text = stringResource(R.string.pairing_qr_instructions),
                         fontSize = 11.5.sp,
                         color = Color(0xFFCBD5E1),
                         lineHeight = 16.sp,
@@ -209,7 +211,7 @@ fun WirelessPairingDialog(
                         ) {
                             Image(
                                 bitmap = qrBitmap,
-                                contentDescription = "Wireless Debugging QR Code",
+                                contentDescription = stringResource(R.string.pairing_qr_cd),
                                 modifier = Modifier.size(190.dp)
                             )
                         }
@@ -223,12 +225,12 @@ fun WirelessPairingDialog(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = Color(0xFF38BDF8), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Regenerate QR", color = Color(0xFF38BDF8), fontSize = 12.sp)
+                            Text(stringResource(R.string.pairing_qr_regenerate), color = Color(0xFF38BDF8), fontSize = 12.sp)
                         }
                     }
                 } else {
                     Text(
-                        text = "1. Enable 'Wireless debugging' on the target phone.\n2. Tap 'Pair device with pairing code'.\n3. Enter the pairing port & 6-digit PIN:",
+                        text = stringResource(R.string.pairing_code_instructions),
                         fontSize = 11.5.sp,
                         color = Color(0xFFCBD5E1),
                         lineHeight = 16.sp
@@ -239,7 +241,7 @@ fun WirelessPairingDialog(
                     OutlinedTextField(
                         value = pairingIp,
                         onValueChange = { pairingIp = it },
-                        label = { Text("Device IP Address") },
+                        label = { Text(stringResource(R.string.pairing_label_ip)) },
                         singleLine = true,
                         enabled = !isPairing,
                         modifier = Modifier.fillMaxWidth(),
@@ -259,7 +261,7 @@ fun WirelessPairingDialog(
                         OutlinedTextField(
                             value = pairingPortText,
                             onValueChange = { pairingPortText = it },
-                            label = { Text("Pairing Port") },
+                            label = { Text(stringResource(R.string.pairing_label_port)) },
                             placeholder = { Text("e.g. 41635", color = Color(0xFF64748B)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
@@ -280,7 +282,7 @@ fun WirelessPairingDialog(
                         OutlinedTextField(
                             value = pairingCodeText,
                             onValueChange = { pairingCodeText = it },
-                            label = { Text("6-Digit Code") },
+                            label = { Text(stringResource(R.string.pairing_label_code)) },
                             placeholder = { Text("623902", color = Color(0xFF64748B)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
@@ -302,7 +304,7 @@ fun WirelessPairingDialog(
                     OutlinedTextField(
                         value = wirelessPortText,
                         onValueChange = { wirelessPortText = it },
-                        label = { Text("Wireless Port (Optional)") },
+                        label = { Text(stringResource(R.string.pairing_label_wireless_port)) },
                         placeholder = { Text("e.g. 44001", color = Color(0xFF64748B)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
@@ -379,7 +381,7 @@ fun WirelessPairingDialog(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
                 ) {
-                    Text("Connect Now", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.pairing_connect_now), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             } else if (!isQrMode) {
                 Button(
@@ -403,7 +405,7 @@ fun WirelessPairingDialog(
                         disabledContentColor = Color(0xFF71717A)
                     )
                 ) {
-                    Text("Pair Device", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.action_pair_device), fontWeight = FontWeight.Bold)
                 }
             }
         },
@@ -414,7 +416,7 @@ fun WirelessPairingDialog(
                     onDismiss()
                 }
             ) {
-                Text("Close", color = Color(0xFF94A3B8))
+                Text(stringResource(R.string.action_close), color = Color(0xFF94A3B8))
             }
         }
     )
