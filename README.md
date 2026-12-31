@@ -13,6 +13,9 @@
   <a href="https://github.com/bayazidzaman/ReviveLink/releases/latest">
     <img src="https://img.shields.io/github/v/release/bayazidzaman/ReviveLink?style=flat-square&color=18181B&label=release" alt="Latest Release"/>
   </a>
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases">
+    <img src="https://img.shields.io/github/downloads/bayazidzaman/ReviveLink/total?style=flat-square&color=27272A&label=downloads" alt="Total Downloads"/>
+  </a>
   <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.1/ReviveLink-v2.3.1.apk">
     <img src="https://img.shields.io/badge/ReviveLink-v2.3.1-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.1"/>
   </a>
@@ -135,6 +138,16 @@ Outputs:
 - `host/build/outputs/apk/release/host-release.apk` (ReLink Helper)
 
 *(To sign release builds with your own key, provide a `keystore.properties` file at the repository root. Without it, Gradle falls back to unsigned/debug signing.)*
+
+## Support
+
+ReviveLink is free and open source with no ads or locked features. Optional support is available via Bangla QR:
+
+<p>
+  <img src="app/src/main/res/drawable/bangla_donate_qr.png" alt="Bangla QR — Bayazid Zaman (kothbel)" width="160"/>
+</p>
+
+Bayazid Zaman · Merchant: `kothbel` (optional)
 
 ## Credits
 
