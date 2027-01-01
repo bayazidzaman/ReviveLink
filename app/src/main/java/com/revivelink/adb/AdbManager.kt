@@ -44,9 +44,18 @@ class AdbManager(private val context: Context) {
         var lastError: Throwable? = null
         for (attempt in 1..3) {
             try {
+                // Dadb.create() is lazy and does not open a TCP socket until the first I/O call.
+                // Probe reachability here so callers catch ECONNREFUSED immediately (e.g. for mDNS TLS fallback).
+                java.net.Socket().use { probe ->
+                    probe.connect(java.net.InetSocketAddress(host, port), 1500)
+                }
                 val instance = Dadb.create(host, port, keyPair)
                 dadb = instance
                 return@withContext instance
+            } catch (e: java.net.ConnectException) {
+                // Port is actively refused (e.g. tcpip:5555 cleared after reboot) — fail fast.
+                Log.w(TAG, "ADB connect refused on $host:$port: ${e.message}")
+                throw e
             } catch (e: Throwable) {
                 lastError = e
                 Log.w(TAG, "ADB connect attempt $attempt failed: ${e.message}")
@@ -123,6 +132,60 @@ class AdbManager(private val context: Context) {
     suspend fun openSocket(destination: String = ABSTRACT_SOCKET_NAME): AdbStream = withContext(Dispatchers.IO) {
         val currentDadb = dadb ?: throw IllegalStateException("Not connected to ADB")
         currentDadb.open(destination)
+    }
+
+    /**
+     * Disables Android's default 7-day ADB key expiry on the target device and,
+     * if ReLink Helper is installed, grants WRITE_SECURE_SETTINGS and Doze whitelist.
+     * Runs once on explicit user action (no PC required).
+     */
+    suspend fun keepAdbAuthorized(host: String, port: Int): Result<String> = withContext(Dispatchers.IO) {
+        val tempManager = AdbManager(context)
+        try {
+            tempManager.connect(host, port)
+            val d = tempManager.dadb ?: throw IllegalStateException("ADB connection unavailable")
+
+            val lines = mutableListOf<String>()
+            try {
+                d.shell("settings put global adb_allowed_connection_time 0")
+                lines.add("✓ 7-day ADB expiry disabled")
+            } catch (e: Throwable) {
+                lines.add("✗ Failed to disable 7-day expiry: ${e.message}")
+            }
+
+            val helperPath = try {
+                d.shell("pm path com.revivelink.host").output.trim()
+            } catch (_: Throwable) {
+                ""
+            }
+
+            if (helperPath.contains("package:")) {
+                try {
+                    d.shell("pm grant com.revivelink.host android.permission.WRITE_SECURE_SETTINGS")
+                    lines.add("✓ ReLink Helper permission granted")
+                } catch (e: Throwable) {
+                    lines.add("✗ Helper grant blocked (check Security settings)")
+                }
+                try {
+                    d.shell("dumpsys deviceidle whitelist +com.revivelink.host")
+                    lines.add("✓ ReLink Helper battery whitelist added")
+                } catch (_: Throwable) {}
+            } else {
+                lines.add("• ReLink Helper not installed (skipped)")
+            }
+
+            Result.success(lines.joinToString("\n"))
+        } catch (e: Throwable) {
+            Log.w(TAG, "keepAdbAuthorized failed for $host:$port: ${e.message}", e)
+            Result.failure(
+                IllegalStateException(
+                    "Could not reach $host:$port. Make sure the target phone is connected/reachable first.",
+                    e
+                )
+            )
+        } finally {
+            tempManager.disconnect()
+        }
     }
 
     fun disconnect() {

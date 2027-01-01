@@ -230,7 +230,42 @@ class ScrcpySession(
         iFrameInterval: Int = 2
     ) {
         _state.value = SessionState.Connecting("Connecting to device via ADB ($host:$port)...")
-        adbManager.connect(host, port)
+        try {
+            adbManager.connect(host, port)
+        } catch (connectError: Throwable) {
+            if (port != AdbManager.DEFAULT_PORT) {
+                throw connectError
+            }
+            Log.w(TAG, "Direct ADB connect to $host:$port failed (${connectError.message}); trying mDNS TLS fallback...")
+            val pairingManager = com.revivelink.adb.AdbPairingManager(context)
+            val reactivateResult = pairingManager.reactivateTcpIp5555ViaTls(
+                targetIp = host,
+                onStatus = { status ->
+                    _state.value = SessionState.Connecting(status)
+                }
+            )
+            reactivateResult.onFailure { fallbackError ->
+                Log.w(TAG, "mDNS TLS fallback failed: ${fallbackError.message}")
+                throw fallbackError
+            }
+            _state.value = SessionState.Connecting("Re-enabled port 5555. Connecting to $host:$port...")
+            var reconnected = false
+            var lastRetryError: Throwable? = null
+            for (retry in 1..4) {
+                delay(if (retry == 1) 600L else 500L)
+                try {
+                    adbManager.connect(host, port)
+                    reconnected = true
+                    break
+                } catch (retryError: Throwable) {
+                    lastRetryError = retryError
+                    Log.d(TAG, "Post-TLS-reactivate connect retry $retry/4 failed: ${retryError.message}")
+                }
+            }
+            if (!reconnected) {
+                throw lastRetryError ?: IllegalStateException("Failed to connect to $host:$port after re-enabling port 5555")
+            }
+        }
 
         _state.value = SessionState.Connecting("Deploying scrcpy-server...")
         adbManager.pushServerAsset()

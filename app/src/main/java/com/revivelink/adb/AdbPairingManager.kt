@@ -243,4 +243,68 @@ class AdbPairingManager(private val context: Context) {
             connectPort = 0
         )
     }
+
+    /**
+     * Re-activates legacy TCP/IP port 5555 after a target reboot using the already-paired
+     * TLS certificate and Android 11+ `_adb-tls-connect._tcp.` mDNS discovery.
+     *
+     * Note: Unrooted Android clears `service.adb.tcp.port` on every reboot and binds `adbd`
+     * to a random ephemeral TLS port instead.
+     */
+    suspend fun reactivateTcpIp5555ViaTls(
+        targetIp: String,
+        discoveryTimeoutMs: Long = 6_000L,
+        onStatus: ((String) -> Unit)? = null
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        try {
+            onStatus?.invoke("Finding Wireless Debugging port on $targetIp...")
+            val tlsPort = AdbMdnsDiscovery(context).discoverConnectPort(targetIp, discoveryTimeoutMs)
+                ?: return@withContext Result.failure(
+                    IllegalStateException(
+                        "Port 5555 is closed and no Wireless Debugging service was found on $targetIp. " +
+                            "Ensure both phones are on the same Wi-Fi and Wireless Debugging is enabled."
+                    )
+                )
+
+            Log.i(TAG, "Discovered live Wireless Debugging TLS port $targetIp:$tlsPort. Switching to port 5555...")
+            onStatus?.invoke("Switching $targetIp:$tlsPort to port 5555...")
+
+            val (privKey, cert) = getOrCreateKeyAndCert()
+            resetSslUtilsCache()
+
+            val connectionManager = object : AbsAdbConnectionManager() {
+                override fun getPrivateKey(): PrivateKey = privKey
+                override fun getCertificate(): Certificate = cert
+                override fun getDeviceName(): String = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+            }
+            connectionManager.setApi(Build.VERSION.SDK_INT)
+            connectionManager.setHostAddress(targetIp)
+
+            try {
+                val connected = connectionManager.connect(targetIp, tlsPort)
+                if (!connected || !connectionManager.isConnected) {
+                    return@withContext Result.failure(
+                        IllegalStateException(
+                            "TLS connection to $targetIp:$tlsPort failed. Please pair this device again via Pair Device."
+                        )
+                    )
+                }
+                val stream = connectionManager.openStream("tcpip:5555")
+                stream.close()
+                Log.i(TAG, "Successfully sent tcpip:5555 via paired TLS port $targetIp:$tlsPort")
+                Result.success(tlsPort)
+            } finally {
+                try { connectionManager.disconnect() } catch (_: Throwable) {}
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "reactivateTcpIp5555ViaTls failed for $targetIp: ${t.message}", t)
+            Result.failure(
+                IllegalStateException(
+                    "Could not re-enable port 5555 on $targetIp (${t.message ?: t.javaClass.simpleName}). " +
+                        "If not paired yet, use Pair Device first.",
+                    t
+                )
+            )
+        }
+    }
 }

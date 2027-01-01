@@ -16,7 +16,8 @@ data class ManagedDevice(
 )
 
 /**
- * Manages a pool of warm ScrcpySession instances keyed by device ID ("ip:port" or "usb").
+ * Manages a pool of warm ScrcpySession instances keyed by device ID (IP for Wi-Fi, "usb" for USB).
+ * Keying Wi-Fi sessions by IP prevents duplicate entries when a target phone's port changes after reboot.
  * Only the active device attaches to the SurfaceView/decoder at a time; inactive devices
  * keep their ADB connection warm in the background for fast 1-tap switching.
  */
@@ -33,7 +34,7 @@ class DeviceSessionManager(
     val activeDeviceId: StateFlow<String?> = _activeDeviceId.asStateFlow()
 
     fun deviceIdFor(params: ConnectionParams): String {
-        return if (params.isUsb) "usb" else "${params.ip.trim()}:${params.port}"
+        return if (params.isUsb) "usb" else params.ip.trim()
     }
 
     fun getDevice(deviceId: String): ManagedDevice? {

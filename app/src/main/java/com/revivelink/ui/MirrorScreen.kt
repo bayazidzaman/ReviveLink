@@ -514,80 +514,81 @@ fun MirrorScreen(
                     }
                 }
 
-                // Matching Rounded Switcher Popover (replaces boxy DropdownMenu)
+                // Slim single-line Switcher Popover with separated circular disconnect button
                 AnimatedVisibility(
                     visible = showDeviceSwitcher,
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xEB0E0E12),
-                        border = BorderStroke(1.dp, MonoBorder),
-                        shadowElevation = 12.dp,
+                    Column(
                         modifier = Modifier
                             .padding(top = 6.dp)
-                            .width(232.dp)
+                            .width(236.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            connectedDevices.forEach { dev ->
-                                val isActive = dev.id == deviceId
-                                val subtitle = when {
-                                    isActive && resText.isNotEmpty() -> stringResource(R.string.mirror_res_fps, resText, fps)
-                                    dev.params.isUsb -> stringResource(R.string.label_usb_short)
-                                    else -> "${dev.params.ip}:${dev.params.port}"
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            if (isActive) Color(0x1FFFFFFF) else Color.Transparent,
-                                            RoundedCornerShape(11.dp)
-                                        )
-                                        .clickable {
-                                            showDeviceSwitcher = false
-                                            if (!isActive) onSwitchDevice(dev.id)
-                                        }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                        connectedDevices.forEach { dev ->
+                            val isActive = dev.id == deviceId
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    onClick = {
+                                        showDeviceSwitcher = false
+                                        onDisconnectDevice(dev.id)
+                                    },
+                                    shape = CircleShape,
+                                    color = Color(0xD909090B),
+                                    border = BorderStroke(1.dp, MonoBorder),
+                                    shadowElevation = 8.dp,
+                                    modifier = Modifier.size(34.dp)
                                 ) {
-                                    StatusDot(active = dev.session.isSessionAlive())
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color(0x22EF4444)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Disconnect ${dev.lastKnownName}",
+                                            tint = Color(0xFFF87171),
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = {
+                                        showDeviceSwitcher = false
+                                        if (!isActive) onSwitchDevice(dev.id)
+                                    },
+                                    shape = CircleShape,
+                                    color = if (isActive) Color(0xE618181D) else Color(0xD909090B),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isActive) Color(0x55FFFFFF) else MonoBorder
+                                    ),
+                                    shadowElevation = 8.dp,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StatusDot(active = dev.session.isSessionAlive())
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = dev.lastKnownName,
                                             color = MonoTextPrimary,
-                                            fontSize = 12.5.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                         )
-                                        Text(
-                                            text = subtitle,
-                                            color = MonoTextSecondary,
-                                            fontSize = 10.5.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                    Surface(
-                                        onClick = {
-                                            showDeviceSwitcher = false
-                                            onDisconnectDevice(dev.id)
-                                        },
-                                        shape = CircleShape,
-                                        color = Color(0x1FEF4444),
-                                        modifier = Modifier.size(22.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Disconnect ${dev.lastKnownName}",
-                                                tint = Color(0xFFF87171),
-                                                modifier = Modifier.size(12.dp)
-                                            )
-                                        }
                                     }
                                 }
                             }

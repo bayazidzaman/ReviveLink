@@ -16,11 +16,11 @@
   <a href="https://github.com/bayazidzaman/ReviveLink/releases">
     <img src="https://img.shields.io/github/downloads/bayazidzaman/ReviveLink/total?style=flat-square&color=27272A&label=downloads" alt="Total Downloads"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.1/ReviveLink-v2.3.1.apk">
-    <img src="https://img.shields.io/badge/ReviveLink-v2.3.1-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.1"/>
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.2/ReviveLink-v2.3.2.apk">
+    <img src="https://img.shields.io/badge/ReviveLink-v2.3.2-FFFFFF?style=flat-square&logo=android&logoColor=09090B" alt="Download ReviveLink v2.3.2"/>
   </a>
-  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.1/ReLink-Helper-v1.1.0.apk">
-    <img src="https://img.shields.io/badge/ReLink%20Helper-v1.1.0-22C55E?style=flat-square&logo=android&logoColor=white" alt="Download ReLink Helper v1.1.0"/>
+  <a href="https://github.com/bayazidzaman/ReviveLink/releases/download/v2.3.2/ReLink-Helper-v1.1.1.apk">
+    <img src="https://img.shields.io/badge/ReLink%20Helper-v1.1.1-22C55E?style=flat-square&logo=android&logoColor=white" alt="Download ReLink Helper v1.1.1"/>
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square" alt="License: Apache-2.0"/>
@@ -85,7 +85,7 @@ Resolution and FPS are configured independently in [ConnectionModels.kt](app/src
 Install **ReLink Helper** once while you have temporary PC/ADB access:
 
 ```bash
-adb install ReLink-Helper-v1.1.0.apk
+adb install ReLink-Helper-v1.1.1.apk
 adb shell settings put global adb_allowed_connection_time 0
 adb shell pm grant com.revivelink.host android.permission.WRITE_SECURE_SETTINGS
 adb shell dumpsys deviceidle whitelist +com.revivelink.host

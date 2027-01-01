@@ -18,7 +18,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -119,6 +122,9 @@ fun ConnectionScreen(
         mutableStateOf(sharedPrefs.getString("last_used_port", AdbManager.DEFAULT_PORT.toString()) ?: AdbManager.DEFAULT_PORT.toString())
     }
     var showEditIp by remember { mutableStateOf(false) }
+    var isKeepingAuthorized by remember { mutableStateOf(false) }
+    var keepAuthStatus by remember { mutableStateOf<String?>(null) }
+    var keepAuthIsError by remember { mutableStateOf(false) }
 
     var turnScreenOffOnConnect by remember {
         mutableStateOf(sharedPrefs.getBoolean("last_screen_off", true))
@@ -316,55 +322,119 @@ fun ConnectionScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     if (!isUsbMode) {
+                        val activeWifiByIp = remember(connectedDevices) {
+                            connectedDevices
+                                .filter { !it.params.isUsb && it.params.ip.isNotBlank() }
+                                .associateBy { it.params.ip.trim() }
+                        }
+                        val swipeableIps = remember(activeWifiByIp, savedIps, ipAddress) {
+                            val ordered = linkedSetOf<String>()
+                            activeWifiByIp.keys.forEach { ordered.add(it) }
+                            savedIps.map { it.trim() }.filter { it.isNotBlank() }.forEach { ordered.add(it) }
+                            val current = ipAddress.trim()
+                            if (current.isNotBlank()) ordered.add(current)
+                            if (ordered.isEmpty()) listOf("") else ordered.toList()
+                        }
+                        val initialPage = remember(swipeableIps) {
+                            swipeableIps.indexOf(ipAddress.trim()).coerceAtLeast(0)
+                        }
+                        val pagerState = rememberPagerState(
+                            initialPage = initialPage,
+                            pageCount = { swipeableIps.size }
+                        )
+
+                        // Keep pager synced when user swipes
+                        LaunchedEffect(pagerState.currentPage, swipeableIps) {
+                            val swipedIp = swipeableIps.getOrNull(pagerState.currentPage) ?: return@LaunchedEffect
+                            if (swipedIp.isNotBlank() && swipedIp != ipAddress.trim()) {
+                                ipAddress = swipedIp
+                                activeWifiByIp[swipedIp]?.params?.port?.let { activePort ->
+                                    portText = activePort.toString()
+                                }
+                                keepAuthStatus = null
+                            }
+                        }
+
+                        // Sync pager when user picks an IP via Discovery/Edit
+                        LaunchedEffect(ipAddress, swipeableIps) {
+                            val targetIdx = swipeableIps.indexOf(ipAddress.trim())
+                            if (targetIdx >= 0 && targetIdx != pagerState.currentPage) {
+                                pagerState.animateScrollToPage(targetIdx)
+                            }
+                        }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(MonoSurfaceAlt, RoundedCornerShape(12.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Smartphone,
-                                    contentDescription = null,
-                                    tint = MonoTextPrimary,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.weight(1f)
+                            ) { page ->
+                                val cardIp = swipeableIps.getOrNull(page).orEmpty()
+                                val activeDev = activeWifiByIp[cardIp]
+                                val knownName = activeDev?.lastKnownName?.takeIf { it.isNotBlank() }
+                                    ?: deviceNamesByIp[cardIp]
+                                val displayPort = activeDev?.params?.port?.toString()
+                                    ?: if (cardIp == ipAddress.trim()) portText.ifBlank { "5555" } else "5555"
+                                val isCardPaired = remember(cardIp, showPairingDialog) {
+                                    pairingManager.isDevicePaired(cardIp)
+                                }
+                                val isCardActive = activeDev?.session?.isSessionAlive() == true
 
-                            Spacer(modifier = Modifier.width(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(44.dp)
+                                            .background(MonoSurfaceAlt, RoundedCornerShape(12.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Smartphone,
+                                            contentDescription = null,
+                                            tint = MonoTextPrimary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
 
-                            Column(modifier = Modifier.weight(1f)) {
-                                val knownName = deviceNamesByIp[ipAddress.trim()]
-                                val displayPort = portText.ifBlank { "5555" }
-                                Text(
-                                    text = knownName ?: ipAddress.ifBlank { stringResource(R.string.no_target_set) },
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MonoTextPrimary,
-                                    maxLines = 1
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    StatusDot(active = isCurrentDevicePaired)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    val pairedLabel = stringResource(
-                                        if (isCurrentDevicePaired) R.string.status_paired else R.string.status_not_paired
-                                    )
-                                    Text(
-                                        text = if (knownName != null) {
-                                            "$pairedLabel · ${ipAddress.trim()}:$displayPort"
-                                        } else {
-                                            stringResource(R.string.label_port_status, pairedLabel, displayPort)
-                                        },
-                                        fontSize = 11.5.sp,
-                                        color = MonoTextSecondary,
-                                        maxLines = 1
-                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = knownName ?: cardIp.ifBlank { stringResource(R.string.no_target_set) },
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MonoTextPrimary,
+                                            maxLines = 1
+                                        )
+                                        Spacer(modifier = Modifier.height(3.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            StatusDot(active = isCardActive || isCardPaired)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            val statusLabel = when {
+                                                isCardActive -> "Active"
+                                                isCardPaired -> stringResource(R.string.status_paired)
+                                                else -> stringResource(R.string.status_not_paired)
+                                            }
+                                            Text(
+                                                text = if (knownName != null && cardIp.isNotBlank()) {
+                                                    "$statusLabel · $cardIp:$displayPort"
+                                                } else {
+                                                    stringResource(R.string.label_port_status, statusLabel, displayPort)
+                                                },
+                                                fontSize = 11.5.sp,
+                                                color = MonoTextSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
                                 }
                             }
+
+                            Spacer(modifier = Modifier.width(8.dp))
 
                             Surface(
                                 onClick = { showEditIp = !showEditIp },
@@ -387,6 +457,28 @@ fun ConnectionScreen(
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Medium,
                                         color = MonoTextPrimary
+                                    )
+                                }
+                            }
+                        }
+
+                        if (swipeableIps.size > 1) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                repeat(swipeableIps.size) { index ->
+                                    val selected = pagerState.currentPage == index
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 3.dp)
+                                            .size(width = if (selected) 14.dp else 5.dp, height = 5.dp)
+                                            .background(
+                                                if (selected) MonoTextPrimary else MonoTextMuted,
+                                                CircleShape
+                                            )
                                     )
                                 }
                             }
@@ -488,6 +580,84 @@ fun ConnectionScreen(
                                             focusedContainerColor = MonoSurfaceAlt,
                                             unfocusedContainerColor = MonoSurfaceAlt
                                         )
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                HorizontalDivider(color = MonoBorder)
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Keep ADB Authorized",
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MonoTextPrimary
+                                        )
+                                        Text(
+                                            text = "Disables 7-day expiry & grants ReLink Helper (no PC)",
+                                            fontSize = 10.5.sp,
+                                            color = MonoTextSecondary
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            val targetIp = ipAddress.trim()
+                                            val targetPort = portText.toIntOrNull() ?: AdbManager.DEFAULT_PORT
+                                            if (targetIp.isBlank()) {
+                                                keepAuthIsError = true
+                                                keepAuthStatus = "Enter a valid IP address first."
+                                                return@OutlinedButton
+                                            }
+                                            isKeepingAuthorized = true
+                                            keepAuthStatus = null
+                                            coroutineScope.launch {
+                                                val result = AdbManager(context).keepAdbAuthorized(targetIp, targetPort)
+                                                isKeepingAuthorized = false
+                                                result.onSuccess { msg ->
+                                                    keepAuthIsError = false
+                                                    keepAuthStatus = msg
+                                                }.onFailure { err ->
+                                                    keepAuthIsError = true
+                                                    keepAuthStatus = err.message ?: "Failed to apply settings."
+                                                }
+                                            }
+                                        },
+                                        enabled = !isKeepingAuthorized && ipAddress.isNotBlank(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, MonoBorder),
+                                        colors = ButtonDefaults.outlinedButtonColors(
+                                            contentColor = MonoTextPrimary
+                                        )
+                                    ) {
+                                        if (isKeepingAuthorized) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(14.dp),
+                                                strokeWidth = 2.dp,
+                                                color = MonoTextPrimary
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "Apply",
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                }
+
+                                keepAuthStatus?.let { status ->
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = status,
+                                        fontSize = 11.sp,
+                                        color = if (keepAuthIsError) Color(0xFFF87171) else MonoSuccess,
+                                        lineHeight = 15.sp
                                     )
                                 }
                             }
