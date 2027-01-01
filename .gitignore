@@ -31,6 +31,5 @@ keystore.properties
 GEMINI.md
 .agents/
 
-# Local GitHub social preview assets (uploaded via repo Settings)
-public/social-preview.png
-public/social-preview.svg
+# Local GitHub/Patreon banner assets (never pushed to GitHub)
+local_banners/

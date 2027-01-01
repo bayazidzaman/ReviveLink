@@ -141,7 +141,10 @@ Outputs:
 
 ## Support
 
-ReviveLink is free and open source with no ads or locked features. Optional support is available via Bangla QR:
+ReviveLink is free and open source with no ads or locked features.
+
+- **International:** [Patreon](https://www.patreon.com/bayazidzaman)
+- **Bangladesh (Bangla QR):**
 
 <p>
   <img src="app/src/main/res/drawable/bangla_donate_qr.png" alt="Bangla QR — Bayazid Zaman (kothbel)" width="160"/>
